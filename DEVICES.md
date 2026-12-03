@@ -18,12 +18,15 @@
 ### Meta / Android / OpenXR
 
 The Meta Quest 3 app is built from the same `MobileXR` scene as the phone app; on a headset the XR Scene Player switches to its
-headset mode by itself. Phones and the Quest share the Android build target, whose XR loader is saved as ARCore.
+headset mode by itself. Phones and the Quest share the Android build target, whose XR loader is saved as ARCore. With both
+ARCore and OpenXR selected the app is an ARCore app, which the Quest opens as a flat window: an Android build with both loaders,
+or none, is refused.
 
-- Command line: `tools/build-android.sh --quest` builds `Build/quest/rt-xr-unity-player-quest.apk` with the OpenXR loader and puts
-  ARCore back afterwards (add `--run` to install and start it on the connected headset)
-- In the editor: under *XR Plug-in Management*, Android tab, select OpenXR instead of ARCore; build the `MobileXR` scene; select
-  ARCore again before building for a phone
+- In the editor: the *XR Scene Player* menu chooses the device, *Android Phone (ARCore)* or *Meta Quest 3 (OpenXR)* (the checked
+  one is the current choice). It selects that loader alone for Android, enables the OpenXR Meta Quest feature for the Quest,
+  leaves `MobileXR` alone in *Scenes In Build* and sets the package name `com.fivegmag.rtxrplayer`; then Build & Run
+- Command line: `tools/build-android.sh --quest` builds `Build/quest/rt-xr-unity-player-quest.apk` for the Quest and sets the
+  project back to the device chosen before (add `--run` to install and start it on the connected headset)
 - OpenXR features already enabled for Android: Meta Quest, the Oculus Touch, Meta Quest Touch Plus and Touch Pro controller
   profiles, the KHR simple controller profile, and the AR Foundation session, camera, plane, raycast and anchor features
 - The player uses Vulkan graphics

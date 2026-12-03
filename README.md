@@ -116,7 +116,8 @@ runtime.
 
 1. Locate the `Build Settings` menu
 2. Make sure that Android is the selected platform, change as needed.
-3. Under *Scenes In Build*, enable `Assets/Scenes/MobileXR.unity` and disable `Assets/Scenes/MetaQuestARF.unity` (the Meta Quest 3 scene). The project is saved with only the Meta Quest 3 scene enabled
+3. In the *XR Scene Player* menu, choose *Android Phone (ARCore)* or *Meta Quest 3 (OpenXR)*: it sets the XR loader, enables
+   the `MobileXR` scene alone in *Scenes In Build* and sets the package name (see [DEVICES.md](DEVICES.md))
 4. Select the device on which the application will be installed
 5. Build & Run
 
