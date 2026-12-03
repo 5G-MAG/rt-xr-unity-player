@@ -47,5 +47,3 @@ viewer: the scene list, and once a scene is open its controls (play, pause, stop
 the scenes). It sits lower with a scene open, out of the view of the scene, and glides back in front when the head turns away.
 Point at it with either controller and press the trigger; X on the left controller shows or hides it. The passthrough button
 on the panel switches to a dark background.
-
-The `MetaQuestARF` scene is the earlier Quest application: it loads one glTF file given in the scene and has no scene library.
