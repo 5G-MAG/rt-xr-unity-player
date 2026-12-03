@@ -1,3 +1,13 @@
+/*
+ * License: 5G-MAG Public License (v1.0)
+ * Author: Nils Duval (MotionSpell)
+ * Copyright: (C) 2026 MotionSpell
+ *
+ * For full license terms please see the LICENSE file distributed with this
+ * program. If this file is missing then the license can be retrieved from
+ * https://www.5g-mag.com/license.
+ */
+
 // Touches read through the Input System package, handed out as UnityEngine.Touch so that the gesture code reads them the same way it read
 // UnityEngine.Input.touches. The project runs with the Input System only (Player Settings > Active Input Handling), where every call to
 // UnityEngine.Input throws. fingerId is the index of the finger, which stays the same for as long as the finger is down.
