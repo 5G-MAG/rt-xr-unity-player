@@ -10,6 +10,7 @@
     "com.unity.xr.management": "4.6.1",
     "com.unity.xr.meta-openxr": "2.3.2",
     "com.unity.xr.openxr": "1.16.1",
+    "com.fivegmag.rt.xr.openxr-linux": "file:../../rt.xr.openxr-linux",
     "rt.xr.gltfast": "file:rt.xr.gltfast/Packages/com.unity.cloud.gltfast",
     "com.unity.modules.accessibility": "1.0.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",

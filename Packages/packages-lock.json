@@ -1,5 +1,13 @@
 {
   "dependencies": {
+    "com.fivegmag.rt.xr.openxr-linux": {
+      "version": "file:../../rt.xr.openxr-linux",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.unity.xr.management": "4.6.1"
+      }
+    },
     "com.unity.burst": {
       "version": "1.8.30",
       "depth": 1,

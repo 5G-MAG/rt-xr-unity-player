@@ -130,7 +130,8 @@ namespace rt.xr.unity.app
             yield return RunTestCommand(command.Trim(), source);
         }
 
-        // The "xrtest" extra of the intent that started the activity, removed once read so that it does not run again.
+        // The "xrtest" extra of the intent that started the activity, removed once read so that it does not run again; on
+        // desktop players, the -xrtest command line argument.
         private static string ReadIntentCommand()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -147,6 +148,11 @@ namespace rt.xr.unity.app
                 }
             }
             catch (Exception e) { Debug.LogWarning("xrtest: the intent of the activity could not be read: " + e.Message); }
+#elif !UNITY_EDITOR
+            // desktop players (the Linux server): ./XRScenePlayer.x86_64 -xrtest "<command>"
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-xrtest") return args[i + 1];
 #endif
             return null;
         }

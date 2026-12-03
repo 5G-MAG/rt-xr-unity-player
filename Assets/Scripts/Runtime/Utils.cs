@@ -74,7 +74,7 @@ namespace rt.xr
         /// </summary>
         public static bool IsInXrMode()
         {
-#if UNITY_ANDROID
+#if UNITY_ANDROID || UNITY_STANDALONE_LINUX
             List<XRDisplaySubsystem> xrDisplaySubSystems = new List<XRDisplaySubsystem>();
             SubsystemManager.GetSubsystems(xrDisplaySubSystems);
 
