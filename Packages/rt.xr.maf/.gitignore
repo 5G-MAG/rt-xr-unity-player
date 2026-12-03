@@ -2,6 +2,9 @@
 **/*.meta
 !dependencies/**/*.meta
 !bin/**/*.meta
+bin/**/*.so
+bin/**/*.dll
+bin/**/*.dylib
 dependencies/**/*.so
 dependencies/**/*.dll
 dependencies/**/*.dylib
