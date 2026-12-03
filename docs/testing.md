@@ -88,6 +88,17 @@ following lines without the `XRTEST` prefix.
 
 Very long `state` lines (scenes with many nodes) may be cut by `logcat`.
 
+## When a scene does not load
+
+A local file that the scene refers to and that is not there is named in the log, with its full path:
+`glTF: missing file for image 22: textures/bbb_avc_mp4.png (…)`. A missing buffer or image stops the load; a missing
+`MPEG_media` source is a warning, as its media pipeline will not start (a "pipeline error"). glTFast's own errors and warnings
+are logged as `glTFast: <code>;<values>`, for example `glTFast: TextureDownloadFailed;HTTP/1.1 404 Not Found;22` (image 22).
+
+```sh
+adb logcat -d -s Unity | grep -E "glTF|Loading glTF failed"
+```
+
 ## When the app dies
 
 If the process is gone before the end line, it crashed or the system stopped it:
