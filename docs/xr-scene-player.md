@@ -56,8 +56,8 @@ extensions the loader reported as unsupported, missing media). It writes the sam
 
 ## Headset
 
-On a Meta Quest the same screens are a panel in the room: point with the right controller, trigger to click, right stick to scroll, X on
-the left controller to show or hide the panel. A scene smaller than a room is placed 1.6 m in front of the viewer; a room-sized scene is placed around the
+On a Meta Quest the same screens are a panel in the room: point with either controller, trigger to click, X on the left controller
+to show or hide the panel (see [DEVICES.md](../DEVICES.md)). A scene smaller than a room is placed 1.6 m in front of the viewer; a room-sized scene is placed around the
 viewer. The extension lens is for the phone screen and is not available in the headset.
 
 ## Test aids

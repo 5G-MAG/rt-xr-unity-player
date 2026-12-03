@@ -28,7 +28,7 @@
 
 |  |  |
 |---|---|
-| **Implements** | glTF extensions of MPEG-I Scene Description, [ISO/IEC 23090-14](https://www.iso.org/standard/86439.html) (the repository does not state an edition) |
+| **Implements** | glTF extensions of MPEG-I Scene Description, [ISO/IEC 23090-14:2025](https://www.iso.org/standard/86439.html) (second edition); see the [implementation status](docs/mpeg-extensions-status.md) |
 | **Part of** | [XR/3D Scenes with MPEG-I Scene Description](https://www.5g-mag.com/reference-tools/xr/), alongside [rt-xr-blender-exporter](https://github.com/5G-MAG/rt-xr-blender-exporter), [rt-xr-content](https://github.com/5G-MAG/rt-xr-content), [rt-xr-gITFast](https://github.com/5G-MAG/rt-xr-gITFast), [rt-xr-maf-native](https://github.com/5G-MAG/rt-xr-maf-native) |
 
 ## Introduction
@@ -44,18 +44,23 @@ Both dependencies are [Unity embedded packages](https://docs.unity3d.com/Manual/
 - **rt-xr-gITFast**: supports the MPEG-I glTF extensions. It is installed as a git submodule, from
   [github.com/5G-MAG/rt-xr-gITFast](https://github.com/5G-MAG/rt-xr-gITFast).
 - **rt-xr-maf-native**: supports the media pipeline plugins; see the package's
-  [README](./Packages/rt.xr.maf/README.md). It must be compiled and installed manually, from
-  [github.com/5G-MAG/rt-xr-maf-native](https://github.com/5G-MAG/rt-xr-maf-native).
+  [README](./Packages/rt.xr.maf/README.md). Its native libraries are not in git: build them from
+  [github.com/5G-MAG/rt-xr-maf-native](https://github.com/5G-MAG/rt-xr-maf-native), at the commit named in
+  `Packages/rt.xr.maf/rt-xr-maf-native.version`, as described in
+  [Building the native libraries](./Packages/rt.xr.maf/README.md#building-the-native-libraries) (Android, macOS, Windows).
+
+Working on the two packages is described in [docs/embedded-dependencies.md](docs/embedded-dependencies.md).
 
 More documentation is on the [project page](https://www.5g-mag.com/reference-tools/xr/).
 
 ## Specification
 
-The player supports glTF extensions of ISO/IEC 23090-14 (MPEG-I Scene Description). The repository
-does not state which edition.
+The player supports glTF extensions of ISO/IEC 23090-14:2025 (MPEG-I Scene Description, second
+edition).
 
-Clause-by-clause coverage, and what is still absent, is recorded on the project page rather than
-here: <https://www.5g-mag.com/reference-tools/xr/>
+[docs/mpeg-extensions-status.md](docs/mpeg-extensions-status.md) lists each extension with its clause,
+how far it is parsed and rendered, whether it was tested on a device, the reference content in
+rt-xr-content, and the gaps against the specification.
 
 ## Downloading
 
@@ -74,14 +79,14 @@ git config submodule.recurse true
 ### Supported platforms
 
 The project is developed for and tested mainly on Android devices, but it can be compiled on
-Windows, macOS and Linux. It is saved with Unity 2022.3.34f1.
+Windows, macOS and Linux. It is saved with Unity 6000.3.23f1.
 
-**By default, the project is compiled for Android 9.0 (API level 28), targeting the arm64 architecture.**
+**By default, the project is compiled for Android 10 (API level 29), targeting the arm64 architecture.**
 
 This can be changed in Unity's *"Player settings"* panel, under the *"Settings for Android"* tab, in the *"Other settings"* section.
 
 Mobile XR scenarios using the *MPEG_anchor* glTF extension are supported on **Android** through the
-[Google ARCore](https://docs.unity3d.com/Packages/com.unity.xr.arcore@5.1/manual/index.html) plugin.
+[Google ARCore](https://docs.unity3d.com/Packages/com.unity.xr.arcore@6.3/manual/index.html) plugin.
 When you enable the Google ARCore XR Plug-in in Project Settings > XR Plug-in Management, Unity
 installs the package if necessary. Google maintains a
 [list of compatible XR devices](https://developers.google.com/ar/devices?hl=fr).
@@ -105,21 +110,20 @@ The XR Scene Player runs on the Quest from the `XRScenePlayer` scene with the Op
 
 **Other platforms**
 
-The native plugins are built in [rt-xr-maf-native](https://github.com/5G-MAG/rt-xr-maf-native);
-see that repository for the build process. Configure the Unity project for your target platform.
+The native plugins are built in [rt-xr-maf-native](https://github.com/5G-MAG/rt-xr-maf-native); the
+[rt.xr.maf README](./Packages/rt.xr.maf/README.md#building-the-native-libraries) gives the steps per platform.
+Configure the Unity project for your target platform.
 Most features are implemented with Unity's own framework, so they do not depend on a particular XR
 runtime.
 
 ### Building and running the Unity project
 
-![Build the Unity project](docs/images/unity-build-player.png)
+With Android as the active platform (*File > Build Profiles*), connect the phone or the headset over USB, then:
 
-1. Locate the `Build Settings` menu
-2. Make sure that Android is the selected platform, change as needed.
-3. In the *XR Scene Player* menu, choose *Android Phone (ARCore)* or *Meta Quest 3 (OpenXR)*: it sets the XR loader, enables
-   the `XRScenePlayer` scene alone in *Scenes In Build* and sets the package name (see [DEVICES.md](DEVICES.md))
-4. Select the device on which the application will be installed
-5. Build & Run
+1. In the *XR Scene Player* menu, choose *Android Phone (ARCore)* or *Meta Quest 3 (OpenXR)*. It sets the XR loader, puts
+   the `XRScenePlayer` scene alone in *Scenes In Build* and sets the package name (see [DEVICES.md](DEVICES.md)). The checked
+   item is the current choice; it stays until you choose the other one.
+2. *File > Build And Run*.
 
 ### Command-line build (Android phone)
 
@@ -165,6 +169,9 @@ Upload the *'Paths'* file to the Android device:
 ```
 adb push ./Paths /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/Paths
 ```
+
+[docs/player-configuration.md](docs/player-configuration.md) describes the `Paths` file in more detail (relative paths, HTTP
+sources, its location in the editor). [docs/testing.md](docs/testing.md) describes test runs driven over adb.
 
 ## Contributing
 
