@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
 # Starts the Linux player headless, as an OpenXR app for a Monado runtime (electric-maple), the way hello_xr is started.
 #
-#   tools/run-linux.sh [--player <path>] [--runtime <json>] [--display] [--size WxH] [--log <file>] [-- <player args...>]
+#   tools/run-linux.sh [options] [--scene <name>] [-- <player args...>]
 #
+#   --scene <name>    open a scene of the Paths file and play it (same as -- -xrtest "<name>|autoplay")
+#   --restart         start the player again each time it quits by itself (server stopped or restarted); Ctrl-C ends
+#   --wait <s>        wait up to <s> seconds for the runtime's socket before each start (default 30; 0: do not wait)
+#   --socket <path>   runtime socket to wait for (default: $XDG_RUNTIME_DIR/em_comp_ipc, electric-maple's)
 #   --player <path>   player executable (default: Build/linux/XRScenePlayer.x86_64)
 #   --runtime <json>  OpenXR runtime manifest (default: $XR_RUNTIME_JSON, else the electric-maple dev manifest)
 #   --display         use the current DISPLAY / WAYLAND_DISPLAY instead of a private Xvfb (to see the window)
 #   --size WxH        size of the private Xvfb screen, which the window fills (default 64x64; larger to look at the mirror view)
-#   --log <file>      player log file (default: Build/player.log; "-" for the terminal)
+#   --log <file>      player log file (default: Build/player.log; "-" for the terminal); with --restart, each run overwrites it
 #   -- <args...>      arguments passed to the player, e.g. -- -xrtest "hello_xr|autoplay"
+#
+# The player quits by itself when the runtime ends its session or goes away (rt.xr.openxr-linux), so with --restart a
+# server restart is followed by a new player once the runtime's socket answers again.
 #
 # The Unity player cannot start without a display server (it crashes in DisplayManagerVK::Initialize, even with -batchmode),
 # while the XR images go to the runtime through OpenXR. So by default it runs full screen on a private 64x64 Xvfb display:
@@ -19,15 +26,20 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLAYER="$ROOT/Build/linux/XRScenePlayer.x86_64"
 EM_RUNTIME="/mnt/shared/code/electric-maple/server/build/openxr_electricmaple-dev.json"
 RUNTIME="${XR_RUNTIME_JSON:-$EM_RUNTIME}"
-USE_DISPLAY=0 SIZE=64x64 LOGFILE="$ROOT/Build/player.log" PLAYER_ARGS=()
+USE_DISPLAY=0 SIZE=64x64 LOGFILE="$ROOT/Build/player.log" PLAYER_ARGS=() SCENE="" RESTART=0 WAIT=30
+SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/em_comp_ipc"
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "run-linux: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --player) [ $# -ge 2 ] || die "--player needs a path"; PLAYER="$2"; shift 2 ;;
         --runtime) [ $# -ge 2 ] || die "--runtime needs a file"; RUNTIME="$2"; shift 2 ;;
+        --scene) [ $# -ge 2 ] || die "--scene needs a name"; SCENE="$2"; shift 2 ;;
+        --restart) RESTART=1; shift ;;
+        --wait) [ $# -ge 2 ] || die "--wait needs seconds"; WAIT="$2"; shift 2 ;;
+        --socket) [ $# -ge 2 ] || die "--socket needs a path"; SOCKET="$2"; shift 2 ;;
         --display) USE_DISPLAY=1; shift ;;
         --size) [ $# -ge 2 ] || die "--size needs WxH"; SIZE="$2"; shift 2 ;;
         --log) [ $# -ge 2 ] || die "--log needs a file"; LOGFILE="$2"; shift 2 ;;
@@ -71,19 +83,52 @@ else
     export DISPLAY=":$DISPNUM"
 fi
 
+[ -n "$SCENE" ] && PLAYER_ARGS=(-xrtest "$SCENE|autoplay" "${PLAYER_ARGS[@]}")
+
+# true once something accepts connections on the runtime's socket (a stale socket file is not enough)
+runtime_up() { python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(1); s.connect(sys.argv[1])' "$SOCKET" 2>/dev/null; }
+wait_runtime()
+{
+    [ "$WAIT" -gt 0 ] || return 0
+    runtime_up && return 0
+    echo "run-linux: waiting up to ${WAIT}s for the runtime ($SOCKET)"
+    local end=$((SECONDS + WAIT))
+    while [ $SECONDS -lt $end ]; do
+        [ "$STOP" -eq 1 ] && return 1
+        runtime_up && return 0
+        sleep 1
+    done
+    echo "run-linux: the runtime does not answer on $SOCKET (start the server, or --wait 0)" >&2
+    return 1
+}
+
 echo "run-linux: $PLAYER"
 echo "run-linux: XR_RUNTIME_JSON=$XR_RUNTIME_JSON DISPLAY=${DISPLAY:-} log=$LOGFILE"
 cd "$(dirname "$PLAYER")"
 # a stop signal goes to the player, and Xvfb stays until the player has ended its OpenXR session and exited
-"./$(basename "$PLAYER")" -screen-fullscreen 1 -logFile "$LOGFILE" "${PLAYER_ARGS[@]}" &
-PLAYER_PID=$!
-trap 'kill -TERM "$PLAYER_PID" 2>/dev/null' INT TERM
-set +e
+STOP=0 PLAYER_PID=""
+trap 'STOP=1; [ -n "$PLAYER_PID" ] && kill -TERM "$PLAYER_PID" 2>/dev/null' INT TERM
+status=0
 while :; do
-    wait "$PLAYER_PID"
-    status=$?
-    kill -0 "$PLAYER_PID" 2>/dev/null || break # wait also returns when a trapped signal arrives
+    if ! wait_runtime; then
+        [ "$STOP" -eq 1 ] && break
+        status=3
+        [ "$RESTART" -eq 1 ] && continue
+        break
+    fi
+    "./$(basename "$PLAYER")" -screen-fullscreen 1 -logFile "$LOGFILE" "${PLAYER_ARGS[@]}" &
+    PLAYER_PID=$!
+    set +e
+    while :; do
+        wait "$PLAYER_PID"
+        status=$?
+        kill -0 "$PLAYER_PID" 2>/dev/null || break # wait also returns when a trapped signal arrives
+    done
+    set -e
+    PLAYER_PID=""
+    echo "run-linux: player exited with $status"
+    [ "$RESTART" -eq 1 ] && [ "$STOP" -eq 0 ] || break
+    sleep 2 # let the runtime notice the old client is gone
+    echo "run-linux: restarting the player"
 done
-set -e
-echo "run-linux: player exited with $status"
 exit "$status"

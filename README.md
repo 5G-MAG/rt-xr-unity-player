@@ -81,6 +81,9 @@ git config submodule.recurse true
 The project is developed for and tested mainly on Android devices, but it can be compiled on
 Windows, macOS and Linux. It is saved with Unity 6000.3.23f1.
 
+On Linux, the player can also run headless as the OpenXR application of a Monado based streaming server (electric-maple):
+see [Running the XR Scene Player on a Linux server](./docs/linux-server.md).
+
 **By default, the project is compiled for Android 10 (API level 29), targeting the arm64 architecture.**
 
 This can be changed in Unity's *"Player settings"* panel, under the *"Settings for Android"* tab, in the *"Other settings"* section.
