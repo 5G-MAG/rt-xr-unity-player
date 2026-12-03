@@ -309,6 +309,7 @@ namespace rt.xr.unity.app
         {
             if (m_screen == Screen_.Library) RefreshLibrary();
             if (m_screen == Screen_.Lab) RefreshLab();
+            if (m_xr && !m_xpPlayerShown) XpRefreshLibrary();
         }
 
         // ------------------------------------------------------------------ opening a scene
@@ -344,8 +345,11 @@ namespace rt.xr.unity.app
             yield return null;
 
             m_viewer.PreviewWithoutAR = noAR;
+            // a headset has no AR session: the anchors resolve against its tracking space, with nothing to place or scan
+            bool headset = rt.xr.unity.QuestRig.Active;
+            bool arSession = !noAR && e.UsesAnchor && !headset;
             GLTFast.AnchorPlacement.Clear();
-            GLTFast.AnchorPlacement.TapToPlace = !noAR && e.UsesAnchor && PlayerPrefs.GetInt("set.taptoplace2", 1) == 1;
+            GLTFast.AnchorPlacement.TapToPlace = arSession && PlayerPrefs.GetInt("set.taptoplace2", 1) == 1;
             GLTFast.AnchorPlacement.FaceUserOnPlacement = PlayerPrefs.GetInt("set.faceuser", 0) == 1;
             GLTFast.AnchorPlacement.AnchorToPlane = PlayerPrefs.GetInt("set.planeanchor", 0) == 1;
             GLTFast.AnchorPlacement.PlaceOnAnySurface = PlayerPrefs.GetInt("set.anysurface", 0) == 1;
@@ -355,10 +359,10 @@ namespace rt.xr.unity.app
             GLTFast.VideoTexture.Gain = PlayerPrefs.GetInt("set.brightvideo2", 0) == 1 ? 2f : 1f;
             GLTFast.MediaPlayer.AudioReader = m_testAudioReader ?? (GLTFast.MediaPlayer.AudioReaderMode)StoredAudioReader();
             GLTFast.MediaPlayer.ContentShown = false;
-            GLTFast.MediaPlayer.AwaitContentShown = !noAR && e.UsesAnchor && !m_testSceneCam;
+            GLTFast.MediaPlayer.AwaitContentShown = arSession && !m_testSceneCam;
             AudioListener.volume = GLTFast.MediaPlayer.AwaitContentShown ? 0f : 1f;
             if (noAR && e.UsesAnchor) MakePreviewOrigin();
-            if (!noAR && e.UsesAnchor) { SetStep(2, StepState.Working, "camera"); yield return EnsureCameraPermission(); }
+            if (arSession) { SetStep(2, StepState.Working, "camera"); yield return EnsureCameraPermission(); }
             GLTFast.MediaImport.MediaOverrides = MediaSourceStore.For(e.Uri, e.Media.Count);
             m_viewer.LoadGltf(e.Uri);
             float guard = 0f;
@@ -456,8 +460,10 @@ namespace rt.xr.unity.app
             cam.cullingMask = ~0;
             if (rt.xr.unity.QuestRig.Active)
             {
+                if (rt.xr.unity.QuestRig.Instance != null) rt.xr.unity.QuestRig.Instance.ApplyBackground();
                 m_rig.Detach();
-                PlaceSceneForXr();
+                if (m_viewer.SceneUsesAnchors && !m_viewer.PreviewWithoutAR) PlaceAnchoredSceneForXr();
+                else PlaceSceneForXr();
                 EnsureLight();
                 Stamp(e);
                 return;
@@ -576,6 +582,8 @@ namespace rt.xr.unity.app
             GLTFast.AnchorPlacement.Clear();
             DestroyPreviewOrigin();
             try { m_viewer.UnloadGltfScene(); } catch (Exception ex) { Debug.LogWarning("Unload: " + ex.Message); }
+            // the headset placement moves and turns the scene root; the next scene starts from the origin
+            if (rt.xr.unity.QuestRig.Active) m_viewer.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             m_rig.Detach();
             LensOff();
             var old = GameObject.Find("FillLight");
@@ -589,6 +597,7 @@ namespace rt.xr.unity.app
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Ui.Bg;
             cam.cullingMask = ~0;
+            if (rt.xr.unity.QuestRig.Instance != null) rt.xr.unity.QuestRig.Instance.ApplyBackground();
         }
 
         public void LeavePlayer()

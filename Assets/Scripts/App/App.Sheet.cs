@@ -312,6 +312,7 @@ namespace rt.xr.unity.app
 
         public void Toast(string text, float seconds = 2.4f)
         {
+            XrToast(text, seconds);
             if (m_toastText == null) return;
             m_toastText.text = text;
             // a long message wraps inside the screen: the toast is at most the screen width less a margin
@@ -341,6 +342,7 @@ namespace rt.xr.unity.app
 
         public void ShowError(string title, string detail, Action retry)
         {
+            XrError(title, detail);
             ClearDialog();
             var c = m_dlgCard;
             Ui.IconImage(c, "warning", Ui.Warn, 84);

@@ -88,6 +88,35 @@ following lines without the `XRTEST` prefix.
 
 Very long `state` lines (scenes with many nodes) may be cut by `logcat`.
 
+## Meta Quest 3
+
+The same runs work on a Quest built with `tools/build-android.sh --quest` (package, data folder and log tag are the same). The
+headset mode starts once the headset session is active, which is when the headset is worn. Open scenes only after that: a scene
+with `MPEG_anchor` opened before it looks for an AR session and does not load its anchors. To run without wearing the headset,
+keep the session active by covering the proximity sensor from adb (until the next reboot, or `prox_open` to undo):
+
+```sh
+adb shell am broadcast -a com.oculus.vrpowermanager.prox_close
+```
+
+The first milestone scene is `hello_xr` from rt-xr-content (the OpenXR hello_xr cubes, squeeze and haptic pulse):
+
+```sh
+adb push hello_xr /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/hello_xr
+# add this line to Paths: /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/hello_xr/hello_xr.gltf
+adb logcat -c
+adb shell am start -S -n com.fivegmag.rtxrplayer/com.unity3d.player.UnityPlayerActivity --es xrtest "'hello_xr|until=60'"
+adb logcat -d -s Unity | grep -E "XRTEST|QuestRig|TrackableFloor|MPEG_anchor|MPEG_media|Haptic|TRIGGER_USER_INPUT"
+```
+
+What to see: one cube on the floor at the origin of the tracking space, two on the floor 2 m ahead of it to the left and right,
+two raised and turned above those, one at head height where you stood when the scene opened, one that stays 2 m in front of your eyes, and a
+small cube on each controller that shrinks and pulses while you squeeze. `QuestRig: device=…` confirms the headset session;
+`TrackableFloor: headset, …` that the floor resolved against the tracking space.
+
+`QuestRig: passthrough on` confirms passthrough. Each press on the panel logs `XrPanel: click Btn_<label>`; a trigger press
+that hits no button logs `XrPanel: trigger <hand>, on the panel=<true|false>, no button`.
+
 ## When a scene does not load
 
 A local file that the scene refers to and that is not there is named in the log, with its full path:
