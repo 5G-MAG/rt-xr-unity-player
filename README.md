@@ -100,7 +100,7 @@ Follow [this tutorial](https://www.5g-mag.com/reference-tools/xr/tutorials/xr-pl
 **Meta Quest 3**
 
 Follow [this tutorial](https://www.5g-mag.com/reference-tools/xr/tutorials/xr-player-metaquest3) to compile and deploy to the Meta Quest 3.
-The XR Scene Player runs on the Quest from the `MobileXR` scene with the OpenXR loader: `tools/build-android.sh --quest` builds it
+The XR Scene Player runs on the Quest from the `XRScenePlayer` scene with the OpenXR loader: `tools/build-android.sh --quest` builds it
 (see [DEVICES.md](DEVICES.md)).
 
 **Other platforms**
@@ -117,17 +117,17 @@ runtime.
 1. Locate the `Build Settings` menu
 2. Make sure that Android is the selected platform, change as needed.
 3. In the *XR Scene Player* menu, choose *Android Phone (ARCore)* or *Meta Quest 3 (OpenXR)*: it sets the XR loader, enables
-   the `MobileXR` scene alone in *Scenes In Build* and sets the package name (see [DEVICES.md](DEVICES.md))
+   the `XRScenePlayer` scene alone in *Scenes In Build* and sets the package name (see [DEVICES.md](DEVICES.md))
 4. Select the device on which the application will be installed
 5. Build & Run
 
 ### Command-line build (Android phone)
 
-`tools/build-android.sh` builds the phone app (the `MobileXR` scene, ARCore) without opening the editor, and can install and
+`tools/build-android.sh` builds the phone app (the `XRScenePlayer` scene, ARCore) without opening the editor, and can install and
 start it over adb. Close the Unity editor first: batch mode cannot use a project that is open.
 
 ```sh
-tools/build-android.sh                 # build Build/mobilexr/rt-xr-unity-player.apk
+tools/build-android.sh                 # build Build/phone/rt-xr-unity-player.apk
 tools/build-android.sh --run           # build, install on the connected device and start the app
 tools/build-android.sh --no-build --run -s <serial>   # install and start the existing APK on one device
 ```

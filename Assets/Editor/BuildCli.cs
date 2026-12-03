@@ -19,13 +19,13 @@ using UnityEngine;
 //         [-buildOutput <apk>] [-development] [-quest]
 //
 // Without -quest: the phone app (ARCore loader). With -quest: the Meta Quest app (OpenXR loader with the Meta Quest feature).
-// Both build the MobileXR scene; on a headset the XR Scene Player switches to its headset mode by itself. Phones and the Quest
+// Both build the XRScenePlayer scene; on a headset the XR Scene Player switches to its headset mode by itself. Phones and the Quest
 // share the Android build target: the build sets the project up for the device it builds for (as the XR Scene Player menu
 // does, see AndroidXRTarget) and sets it back to the device chosen before afterwards. The editor exits with code 0 when the
 // build succeeds and 1 otherwise.
 public static class BuildCli
 {
-    private const string DefaultOutput = "Build/mobilexr/rt-xr-unity-player.apk";
+    private const string DefaultOutput = "Build/phone/rt-xr-unity-player.apk";
     private const string DefaultQuestOutput = "Build/quest/rt-xr-unity-player-quest.apk";
 
     public static void BuildAndroid()

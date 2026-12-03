@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds the Android app (MobileXR scene) from the command line, and optionally installs and starts it: the phone app (ARCore)
+# Builds the Android app (XRScenePlayer scene) from the command line, and optionally installs and starts it: the phone app (ARCore)
 # by default, the Meta Quest app (OpenXR) with --quest.
 #
 #   tools/build-android.sh [--quest] [--output <apk>] [--dev] [--install] [--run] [-s <serial>] [--no-build]
 #
 #   --quest         build for Meta Quest (OpenXR loader instead of ARCore, for this build only)
-#   --output <apk>  where to write the APK (default: Build/mobilexr/rt-xr-unity-player.apk,
+#   --output <apk>  where to write the APK (default: Build/phone/rt-xr-unity-player.apk,
 #                   or Build/quest/rt-xr-unity-player-quest.apk with --quest)
 #   --dev           development build
 #   --install       install the APK on the connected device (adb install -r)
@@ -42,7 +42,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$OUTPUT" ]; then
-    if [ "$QUEST" -eq 1 ]; then OUTPUT="Build/quest/rt-xr-unity-player-quest.apk"; else OUTPUT="Build/mobilexr/rt-xr-unity-player.apk"; fi
+    if [ "$QUEST" -eq 1 ]; then OUTPUT="Build/quest/rt-xr-unity-player-quest.apk"; else OUTPUT="Build/phone/rt-xr-unity-player.apk"; fi
 fi
 case "$OUTPUT" in /*) APK="$OUTPUT" ;; *) APK="$ROOT/$OUTPUT" ;; esac
 

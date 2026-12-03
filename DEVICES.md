@@ -11,20 +11,20 @@
 - Configure the [ARCore](https://docs.unity3d.com/Packages/com.unity.xr.arcore@5.2/manual/index.html) plugin for ARFoundation
 - Add the optional [ARCore extensions package](https://developers.google.com/ar/develop/unity-arf/getting-started-extensions?ar_foundations_version=6)
 - Configure the player for OpenGL ES 3.2 graphics
-- In Unity's build settings, select the MobileXR scene only
+- In Unity's build settings, select the XRScenePlayer scene only
 
 ## HMD - XR5G-V4 / XR5G-A3
 
 ### Meta / Android / OpenXR
 
-The Meta Quest 3 app is built from the same `MobileXR` scene as the phone app; on a headset the XR Scene Player switches to its
+The Meta Quest 3 app is built from the same `XRScenePlayer` scene as the phone app; on a headset the XR Scene Player switches to its
 headset mode by itself. Phones and the Quest share the Android build target, whose XR loader is saved as ARCore. With both
 ARCore and OpenXR selected the app is an ARCore app, which the Quest opens as a flat window: an Android build with both loaders,
 or none, is refused.
 
 - In the editor: the *XR Scene Player* menu chooses the device, *Android Phone (ARCore)* or *Meta Quest 3 (OpenXR)* (the checked
   one is the current choice). It selects that loader alone for Android, enables the OpenXR Meta Quest feature for the Quest,
-  leaves `MobileXR` alone in *Scenes In Build* and sets the package name `com.fivegmag.rtxrplayer`; then Build & Run
+  leaves `XRScenePlayer` alone in *Scenes In Build* and sets the package name `com.fivegmag.rtxrplayer`; then Build & Run
 - Command line: `tools/build-android.sh --quest` builds `Build/quest/rt-xr-unity-player-quest.apk` for the Quest and sets the
   project back to the device chosen before (add `--run` to install and start it on the connected headset)
 - OpenXR features already enabled for Android: Meta Quest, the Oculus Touch, Meta Quest Touch Plus and Touch Pro controller

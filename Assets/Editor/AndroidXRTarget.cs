@@ -23,14 +23,14 @@ using UnityEngine.XR.OpenXR.Features.MetaQuestSupport;
 // is an ARCore app, which the Quest opens as a flat window.
 //
 // The XR Scene Player menu switches the project between the two: it assigns the one loader, enables the Meta Quest feature for
-// the Quest, puts the MobileXR scene alone in Scenes In Build and sets the Android package name. Building for Android with both
+// the Quest, puts the XRScenePlayer scene alone in Scenes In Build and sets the Android package name. Building for Android with both
 // loaders, or with none, is refused.
 public enum AndroidXRDevice { None, Phone, Quest, Both }
 
 public static class AndroidXRTarget
 {
     public const string PackageName = "com.fivegmag.rtxrplayer";
-    public const string Scene = "Assets/Scenes/MobileXR.unity";
+    public const string Scene = "Assets/Scenes/XRScenePlayer.unity";
     private const string ARCoreLoader = "UnityEngine.XR.ARCore.ARCoreLoader";
     private const string OpenXRLoader = "UnityEngine.XR.OpenXR.OpenXRLoader";
     private const string PhoneMenu = "XR Scene Player/Android Phone (ARCore)";
