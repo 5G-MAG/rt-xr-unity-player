@@ -182,3 +182,6 @@ the Contributor License Agreement required before code can be merged, are descri
 ## License
 
 Distributed under the 5G-MAG Public License v1.0. See [LICENSE](LICENSE).
+
+The project uses third-party software under its own licenses: [THIRD_PARTY.md](THIRD_PARTY.md) lists each component, its
+version and license, and what distributing a build involves.
