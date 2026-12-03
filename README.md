@@ -100,6 +100,8 @@ Follow [this tutorial](https://www.5g-mag.com/reference-tools/xr/tutorials/xr-pl
 **Meta Quest 3**
 
 Follow [this tutorial](https://www.5g-mag.com/reference-tools/xr/tutorials/xr-player-metaquest3) to compile and deploy to the Meta Quest 3.
+The XR Scene Player runs on the Quest from the `MobileXR` scene with the OpenXR loader: `tools/build-android.sh --quest` builds it
+(see [DEVICES.md](DEVICES.md)).
 
 **Other platforms**
 
@@ -131,8 +133,8 @@ tools/build-android.sh --no-build --run -s <serial>   # install and start the ex
 
 Other options: `--dev` for a development build, `--output <apk>` for another path. The script finds the Unity version named in
 `ProjectSettings/ProjectVersion.txt` in the Unity Hub folder (macOS or Linux); set `UNITY` to use another editor executable. The
-Unity log is written to `Build/build-android.log`. The Meta Quest 3 build is not covered: it needs other XR and graphics settings
-(see [DEVICES.md](DEVICES.md)).
+Unity log is written to `Build/build-android.log`. `--quest` builds the Meta Quest 3 app instead
+(`Build/quest/rt-xr-unity-player-quest.apk`): the same scene with the OpenXR loader, set for that build only (see [DEVICES.md](DEVICES.md)).
 
 ## Running
 

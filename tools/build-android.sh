@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Builds the Android phone app (ARCore, MobileXR scene) from the command line, and optionally installs and starts it.
+# Builds the Android app (MobileXR scene) from the command line, and optionally installs and starts it: the phone app (ARCore)
+# by default, the Meta Quest app (OpenXR) with --quest.
 #
-#   tools/build-android.sh [--output <apk>] [--dev] [--install] [--run] [-s <serial>] [--no-build]
+#   tools/build-android.sh [--quest] [--output <apk>] [--dev] [--install] [--run] [-s <serial>] [--no-build]
 #
-#   --output <apk>  where to write the APK (default: Build/mobilexr/rt-xr-unity-player.apk)
+#   --quest         build for Meta Quest (OpenXR loader instead of ARCore, for this build only)
+#   --output <apk>  where to write the APK (default: Build/mobilexr/rt-xr-unity-player.apk,
+#                   or Build/quest/rt-xr-unity-player-quest.apk with --quest)
 #   --dev           development build
 #   --install       install the APK on the connected device (adb install -r)
 #   --run           install, then start the app
@@ -17,16 +20,17 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PACKAGE="com.fivegmag.rtxrplayer"
 ACTIVITY="com.unity3d.player.UnityPlayerActivity"
-OUTPUT="Build/mobilexr/rt-xr-unity-player.apk"
+OUTPUT=""
 LOG="$ROOT/Build/build-android.log"
-DEV=0 INSTALL=0 RUN=0 BUILD=1 SERIAL=""
+DEV=0 INSTALL=0 RUN=0 BUILD=1 SERIAL="" QUEST=0
 
-usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "build-android: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --output) [ $# -ge 2 ] || die "--output needs a path"; OUTPUT="$2"; shift 2 ;;
+        --quest) QUEST=1; shift ;;
         --dev) DEV=1; shift ;;
         --install) INSTALL=1; shift ;;
         --run) INSTALL=1; RUN=1; shift ;;
@@ -37,6 +41,9 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+if [ -z "$OUTPUT" ]; then
+    if [ "$QUEST" -eq 1 ]; then OUTPUT="Build/quest/rt-xr-unity-player-quest.apk"; else OUTPUT="Build/mobilexr/rt-xr-unity-player.apk"; fi
+fi
 case "$OUTPUT" in /*) APK="$OUTPUT" ;; *) APK="$ROOT/$OUTPUT" ;; esac
 
 find_unity() {
@@ -62,6 +69,7 @@ if [ "$BUILD" -eq 1 ]; then
     args=(-batchmode -quit -projectPath "$ROOT" -buildTarget Android
           -executeMethod BuildCli.BuildAndroid -buildOutput "$APK" -logFile "$LOG")
     [ "$DEV" -eq 1 ] && args+=(-development)
+    [ "$QUEST" -eq 1 ] && args+=(-quest)
     echo "build-android: building with $UNITY_BIN (log: $LOG)"
     set +e
     "$UNITY_BIN" "${args[@]}"

@@ -11,26 +11,36 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
 using UnityEngine;
 
-// Command-line build of the Android phone app (ARCore, MobileXR scene), for tools/build-android.sh:
+// Command-line build of the Android app, for tools/build-android.sh:
 //
 //   Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod BuildCli.BuildAndroid \
-//         [-buildOutput Build/mobilexr/rt-xr-unity-player.apk] [-development]
+//         [-buildOutput <apk>] [-development] [-quest]
 //
-// The scene is given here, so the build does not depend on the Scenes In Build list saved in the project. The editor exits with
-// code 0 when the build succeeds and 1 otherwise.
+// Without -quest: the phone app (ARCore loader). With -quest: the Meta Quest app (OpenXR loader with the Meta Quest feature).
+// Both build the MobileXR scene; on a headset the XR Scene Player switches to its headset mode by itself. Phones and the Quest
+// share the Android build target, whose XR loader list is saved in the project with ARCore: a Quest build sets OpenXR for the
+// build and puts ARCore back afterwards. The scene is given here, so the build does not depend on the Scenes In Build list
+// saved in the project. The editor exits with code 0 when the build succeeds and 1 otherwise.
 public static class BuildCli
 {
     private const string Scene = "Assets/Scenes/MobileXR.unity";
     private const string DefaultOutput = "Build/mobilexr/rt-xr-unity-player.apk";
+    private const string DefaultQuestOutput = "Build/quest/rt-xr-unity-player-quest.apk";
+    private const string ARCoreLoader = "UnityEngine.XR.ARCore.ARCoreLoader";
+    private const string OpenXRLoader = "UnityEngine.XR.OpenXR.OpenXRLoader";
 
     public static void BuildAndroid()
     {
         int code = 1;
+        bool quest = HasArg("-quest");
+        bool loaderSwapped = false;
         try
         {
-            string output = Arg("-buildOutput") ?? DefaultOutput;
+            string output = Arg("-buildOutput") ?? (quest ? DefaultQuestOutput : DefaultOutput);
             bool development = HasArg("-development");
 
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android &&
@@ -38,6 +48,11 @@ public static class BuildCli
             {
                 Debug.LogError("BuildCli: could not switch the active build target to Android");
                 return;
+            }
+            if (quest)
+            {
+                loaderSwapped = true;
+                if (!SetAndroidLoader(OpenXRLoader, ARCoreLoader)) return;
             }
             string dir = Path.GetDirectoryName(Path.GetFullPath(output));
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
@@ -50,7 +65,8 @@ public static class BuildCli
                 targetGroup = BuildTargetGroup.Android,
                 options = development ? BuildOptions.Development : BuildOptions.None,
             };
-            Debug.Log("BuildCli: building " + Scene + " to " + output + (development ? " (development)" : ""));
+            Debug.Log("BuildCli: building " + Scene + (quest ? " for Meta Quest (OpenXR)" : " for phones (ARCore)") + " to " + output +
+                      (development ? " (development)" : ""));
             BuildReport report = BuildPipeline.BuildPlayer(options);
             BuildSummary s = report.summary;
             long apk = File.Exists(output) ? new FileInfo(output).Length : 0;
@@ -64,8 +80,31 @@ public static class BuildCli
         }
         finally
         {
+            if (loaderSwapped && !SetAndroidLoader(ARCoreLoader, OpenXRLoader)) code = 1;
             EditorApplication.Exit(code);
         }
+    }
+
+    // Makes `use` the only one of the two loaders assigned to the Android build target, and saves the XR settings.
+    private static bool SetAndroidLoader(string use, string drop)
+    {
+        var general = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
+        var manager = general != null ? general.AssignedSettings : null;
+        if (manager == null)
+        {
+            Debug.LogError("BuildCli: no XR settings for the Android build target");
+            return false;
+        }
+        XRPackageMetadataStore.RemoveLoader(manager, drop, BuildTargetGroup.Android);
+        if (!XRPackageMetadataStore.AssignLoader(manager, use, BuildTargetGroup.Android))
+        {
+            Debug.LogError("BuildCli: could not assign the XR loader " + use + " to Android");
+            return false;
+        }
+        EditorUtility.SetDirty(manager);
+        AssetDatabase.SaveAssets();
+        Debug.Log("BuildCli: Android XR loader " + use);
+        return true;
     }
 
     private static string Arg(string name)
