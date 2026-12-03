@@ -30,8 +30,6 @@ namespace rt.xr.unity
         private static void Bootstrap()
         {
             if (FindFirstObjectByType<SceneViewer>() == null) return;
-            // the Meta Quest scene runs its own application
-            if (FindFirstObjectByType<RtXrQuestApplication>() != null) return;
             new GameObject("QuestRig").AddComponent<QuestRig>();
         }
 

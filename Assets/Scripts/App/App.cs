@@ -33,8 +33,6 @@ namespace rt.xr.unity.app
         private static void Boot()
         {
             if (FindFirstObjectByType<SceneViewer>() == null) return;
-            // the Meta Quest scene runs its own application
-            if (FindFirstObjectByType<RtXrQuestApplication>() != null) return;
             if (FindFirstObjectByType<App>() != null) return;
             new GameObject("XrApp").AddComponent<App>();
         }
