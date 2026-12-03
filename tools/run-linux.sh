@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Starts the Linux player headless, as an OpenXR app for a Monado runtime (electric-maple), the way hello_xr is started.
 #
-#   tools/run-linux.sh [--player <path>] [--runtime <json>] [--display] [--log <file>] [-- <player args...>]
+#   tools/run-linux.sh [--player <path>] [--runtime <json>] [--display] [--size WxH] [--log <file>] [-- <player args...>]
 #
 #   --player <path>   player executable (default: Build/linux/XRScenePlayer.x86_64)
 #   --runtime <json>  OpenXR runtime manifest (default: $XR_RUNTIME_JSON, else the electric-maple dev manifest)
 #   --display         use the current DISPLAY / WAYLAND_DISPLAY instead of a private Xvfb (to see the window)
+#   --size WxH        size of the private Xvfb screen, which the window fills (default 64x64; larger to look at the mirror view)
 #   --log <file>      player log file (default: Build/player.log; "-" for the terminal)
 #   -- <args...>      arguments passed to the player, e.g. -- -xrtest "hello_xr|autoplay"
 #
@@ -18,9 +19,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLAYER="$ROOT/Build/linux/XRScenePlayer.x86_64"
 EM_RUNTIME="/mnt/shared/code/electric-maple/server/build/openxr_electricmaple-dev.json"
 RUNTIME="${XR_RUNTIME_JSON:-$EM_RUNTIME}"
-USE_DISPLAY=0 LOGFILE="$ROOT/Build/player.log" PLAYER_ARGS=()
+USE_DISPLAY=0 SIZE=64x64 LOGFILE="$ROOT/Build/player.log" PLAYER_ARGS=()
 
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "run-linux: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
@@ -28,6 +29,7 @@ while [ $# -gt 0 ]; do
         --player) [ $# -ge 2 ] || die "--player needs a path"; PLAYER="$2"; shift 2 ;;
         --runtime) [ $# -ge 2 ] || die "--runtime needs a file"; RUNTIME="$2"; shift 2 ;;
         --display) USE_DISPLAY=1; shift ;;
+        --size) [ $# -ge 2 ] || die "--size needs WxH"; SIZE="$2"; shift 2 ;;
         --log) [ $# -ge 2 ] || die "--log needs a file"; LOGFILE="$2"; shift 2 ;;
         --) shift; PLAYER_ARGS=("$@"); break ;;
         -h|--help) usage; exit 0 ;;
@@ -56,7 +58,7 @@ else
     # Xvfb picks a free display number and writes it to the file once it accepts connections
     DISPFILE="$(mktemp)"
     # own session: Ctrl-C or timeout signal the whole process group, and Xvfb must outlive the player's shutdown
-    setsid Xvfb -displayfd 3 -screen 0 64x64x24 -nolisten tcp 3>"$DISPFILE" 2>/dev/null &
+    setsid Xvfb -displayfd 3 -screen 0 "${SIZE}x24" -nolisten tcp 3>"$DISPFILE" 2>/dev/null &
     XVFB_PID=$!
     for _ in $(seq 100); do
         [ -s "$DISPFILE" ] && break
