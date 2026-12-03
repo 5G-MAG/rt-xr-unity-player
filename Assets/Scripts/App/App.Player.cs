@@ -638,7 +638,7 @@ namespace rt.xr.unity.app
             if (TouchInput.Count > 0 && m_hudVisible) m_hudLast = Time.unscaledTime;
             if (m_cleanShot) { m_hudVisible = false; if (m_statsRoot != null) m_statsRoot.gameObject.SetActive(false); }
             Ui.Fade(m_hudGroup, m_hudVisible ? 1f : 0f);
-            if (m_rig != null) m_rig.Enabled = !(m_detailsOpen || m_dlgOpen);
+            if (m_rig != null) m_rig.Enabled = !m_xr && !(m_detailsOpen || m_dlgOpen);
 
             if (Time.unscaledTime > m_mediaPoll) { m_mediaPoll = Time.unscaledTime + 0.25f; PollMedia(); }
             FollowSceneSurface();

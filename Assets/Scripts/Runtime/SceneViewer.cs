@@ -220,8 +220,9 @@ namespace rt.xr.unity
                 }
                 else if (SceneUsesAnchors && QuestRig.Active)
                 {
-                    // a headset session has no ARCore plane detection: MPEG_anchor nodes stay where the scene puts them
-                    Debug.LogWarning("MPEG_anchor is not resolved on a headset");
+                    // a headset session has no AR session: the floor is the floor of the tracking space, the viewer and the
+                    // controllers are tracked; the other trackables are not resolved
+                    Debug.Log("MPEG_anchor on a headset: floor, viewer and controller trackables are resolved against the tracking space");
                 }
                 var existing = new HashSet<Transform>();
                 foreach (Transform child in transform) existing.Add(child);
@@ -288,9 +289,12 @@ namespace rt.xr.unity
             {
                 DisableARCamera();
             }
+            // the headset camera belongs to the rig, not to the scene: it stays
+            Camera headset = QuestRig.Instance != null ? QuestRig.Instance.Cam : null;
             Camera[] _cameras = FindObjectsByType(typeof(Camera), FindObjectsSortMode.None) as Camera[];
             for(int i = 0; i < _cameras.Length; i++)
             {
+                if (_cameras[i] == headset) continue;
                 Destroy(_cameras[i]);
             }
 
@@ -306,8 +310,8 @@ namespace rt.xr.unity
         {
             foreach (var mp in VirtualSceneGraph.GetAllMediaPlayers())
             {
-                mp.Dispose();
-            }            
+                if (mp != null) mp.Dispose();
+            }
         }
 
 

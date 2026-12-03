@@ -49,6 +49,8 @@ namespace rt.xr.unity
             // the headset's session only becomes active once it is worn, which may be after the app has started
             while (!XRSettings.isDeviceActive) yield return new WaitForSeconds(0.5f);
             Active = true;
+            // edges and the interface panel shimmer without it in a headset; the phones keep their quality level
+            QualitySettings.antiAliasing = 4;
             var viewer = FindFirstObjectByType<SceneViewer>();
             m_cam = viewer.GetMainCamera();
             m_rig = new GameObject("XRRig").transform;
@@ -63,11 +65,61 @@ namespace rt.xr.unity
             foreach (var s in subsystems) s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor);
 
             Instance = this;
+            // MPEG_anchor: the floor and controller trackables resolve against the tracking space of this rig
+            ARUtilities.HeadsetTrackingSpace = m_rig;
+            Passthrough = true;
             float refresh = 0f;
             var displays = new List<XRDisplaySubsystem>();
             SubsystemManager.GetSubsystems(displays);
             if (displays.Count > 0) displays[0].TryGetDisplayRefreshRate(out refresh);
             Debug.Log($"QuestRig: device={XRSettings.loadedDeviceName} eye={XRSettings.eyeTextureWidth}x{XRSettings.eyeTextureHeight} refresh={refresh}");
+        }
+
+        private static readonly Color OpaqueBackground = new Color(0.07f, 0.07f, 0.08f, 1f);
+        private bool m_passthrough;
+
+        // The room seen through the headset cameras, behind the scene (Meta OpenXR camera feature). On by default; when off, the
+        // background is a dark grey.
+        public bool Passthrough
+        {
+            get { return m_passthrough; }
+            set
+            {
+                var cameraSubsystem = CameraSubsystem();
+                if (value && cameraSubsystem == null)
+                {
+                    Debug.LogWarning("QuestRig: no camera subsystem, passthrough is not available");
+                    value = false;
+                }
+                m_passthrough = value;
+                if (cameraSubsystem != null)
+                {
+                    if (value && !cameraSubsystem.running) cameraSubsystem.Start();
+                    else if (!value && cameraSubsystem.running) cameraSubsystem.Stop();
+                }
+                ApplyBackground();
+                Debug.Log("QuestRig: passthrough " + (value ? "on" : "off"));
+            }
+        }
+
+        // the camera background on the headset, again after the app has set its own when a scene opens or closes
+        public void ApplyBackground()
+        {
+            if (m_cam == null) return;
+            m_cam.clearFlags = CameraClearFlags.SolidColor;
+            m_cam.backgroundColor = m_passthrough ? new Color(0f, 0f, 0f, 0f) : OpaqueBackground;
+        }
+
+        private static UnityEngine.XR.ARSubsystems.XRCameraSubsystem CameraSubsystem()
+        {
+            var settings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+            var loader = settings != null && settings.Manager != null ? settings.Manager.activeLoader : null;
+            return loader != null ? loader.GetLoadedSubsystem<UnityEngine.XR.ARSubsystems.XRCameraSubsystem>() : null;
+        }
+
+        private void OnDestroy()
+        {
+            if (ARUtilities.HeadsetTrackingSpace == m_rig) ARUtilities.HeadsetTrackingSpace = null;
         }
 
         // Left stick walks in the direction the head faces, right stick turns in steps.
