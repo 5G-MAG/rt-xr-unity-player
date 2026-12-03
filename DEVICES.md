@@ -8,9 +8,9 @@
 ### Android ARcore
 
 - Ensure the build is configured for Android
-- Configure the [ARCore](https://docs.unity3d.com/Packages/com.unity.xr.arcore@5.2/manual/index.html) plugin for ARFoundation
-- Add the optional [ARCore extensions package](https://developers.google.com/ar/develop/unity-arf/getting-started-extensions?ar_foundations_version=6)
-- Configure the player for OpenGL ES 3.2 graphics
+- Configure the [ARCore](https://docs.unity3d.com/Packages/com.unity.xr.arcore@6.3/manual/index.html) plugin for AR Foundation
+  (the *XR Scene Player > Android Phone (ARCore)* menu selects it as the only Android loader)
+- The player uses Vulkan graphics
 - In Unity's build settings, select the XRScenePlayer scene only
 
 ## HMD - XR5G-V4 / XR5G-A3
