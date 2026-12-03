@@ -5,6 +5,8 @@ AndroidStudio/
 .DS_Store
 .vscode
 bin/
+# the MAF native libraries are ignored by Packages/rt.xr.maf/.gitignore, their .meta files (import settings) are tracked
+!/Packages/rt.xr.maf/bin/
 AndroidProject/
 .run/
 Build*/
