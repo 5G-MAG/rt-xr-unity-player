@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# License: 5G-MAG Public License (v1.0)
+# Author: Nils Duval (MotionSpell)
+# Copyright: (C) 2026 MotionSpell
+#
+# For full license terms please see the LICENSE file distributed with this program. If this file is missing then the
+# license can be retrieved from https://www.5g-mag.com/license.
+
 # Builds the Android app (XRScenePlayer scene) from the command line, and optionally installs and starts it: the phone app (ARCore)
 # by default, the Meta Quest app (OpenXR) with --quest.
 #

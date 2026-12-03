@@ -1,3 +1,13 @@
+/*
+ * License: 5G-MAG Public License (v1.0)
+ * Author: Jordi J. Gimenez (5G-MAG)
+ * Copyright: (C) 2026 5G-MAG Association
+ *
+ * For full license terms please see the LICENSE file distributed with this
+ * program. If this file is missing then the license can be retrieved from
+ * https://www.5g-mag.com/license.
+ */
+
 // ISO/IEC 23090-14:2024(E), clause 4.3: "An object that has timed media components, shall not be rendered until the indicated T0 + Tinit
 // of these components. T0 + Tinit of all the timed media components of the same object shall be equal."
 // An object is a renderer whose material uses the texture of a video (MPEG_texture_video). It is not rendered until every media it shows has
