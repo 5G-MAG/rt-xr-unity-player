@@ -127,9 +127,11 @@ namespace rt.xr.unity.app
                 if (at > m_testUntil) break;
                 yield return new WaitForSecondsRealtime(at - waited);
                 waited = at;
-                var sb = new System.Text.StringBuilder("XRTEST state t=" + at + " " + e.FileName);
+                string head = "XRTEST state t=" + at + " " + e.FileName;
+                var sb = new System.Text.StringBuilder(head);
                 var cam = m_viewer != null ? m_viewer.GetMainCamera() : null;
                 if (cam != null) sb.Append(" cam=" + cam.transform.position.ToString("0.0"));
+                if (rt.xr.unity.QuestRig.Active) sb.Append(" " + HeadsetPoses());
                 foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {
                     if (r == null || !GLTFast.VirtualSceneGraph.IsNodeGameObject(r.gameObject)) continue;
@@ -141,10 +143,39 @@ namespace rt.xr.unity.app
                     sb.Append(" | audio " + a.gameObject.name + " playing=" + a.isPlaying + " vol=" + a.volume.ToString("0.00") + " 3d=" + a.spatialBlend.ToString("0.0") + (a.GetComponent<GLTFast.SpatialAudioSource>() != null ? " gain=" + a.GetComponent<GLTFast.SpatialAudioSource>().CurrentDistanceGain.ToString("0.000") + " dist=" + (cam != null ? Vector3.Distance(cam.transform.position, a.transform.position).ToString("0.00") : "?") : ""));
                 foreach (var tg in FindObjectsByType<rt.xr.unity.TimedObjectGate>(FindObjectsSortMode.None)) sb.Append(" | timedObjects=" + tg.Count + " waiting=" + tg.Waiting);
                 foreach (var ru in FindObjectsByType<GLTFast.MpegReverbUnit>(FindObjectsSortMode.None)) sb.Append(" | reverb " + ru.Id + " peak=" + ru.Peak.ToString("0.0000"));
-                Debug.Log(sb.ToString());
+                LogInChunks(sb.ToString(), head + " (cont.)");
             }
             m_stateLog = null;
             Debug.Log("XRTEST run done scene=" + e.FileName + " reason=complete");
+        }
+
+        // logcat cuts a message at about 1 KB (Quest; 4 KB on most phones): a long state is logged over several lines, cut between two " | " parts
+        private static void LogInChunks(string text, string contPrefix)
+        {
+            const int max = 900;
+            while (text.Length > max)
+            {
+                int cut = text.LastIndexOf(" | ", max, StringComparison.Ordinal);
+                if (cut <= contPrefix.Length) cut = max;
+                Debug.Log(text.Substring(0, cut));
+                text = contPrefix + text.Substring(cut);
+            }
+            Debug.Log(text);
+        }
+
+        // headset runs: the head and controller poses as UnityEngine.XR reports them, in the tracking space
+        private static string HeadsetPoses()
+        {
+            var sb = new System.Text.StringBuilder();
+            var rig = rt.xr.unity.QuestRig.Instance;
+            if (rig != null && rig.Cam != null) sb.Append("headLocal=" + rig.Cam.transform.localPosition.ToString("0.00") + " rig=" + rig.Rig.position.ToString("0.00"));
+            foreach (var node in new[] { UnityEngine.XR.XRNode.Head, UnityEngine.XR.XRNode.CenterEye, UnityEngine.XR.XRNode.LeftHand, UnityEngine.XR.XRNode.RightHand })
+            {
+                var d = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(node);
+                Vector3 p;
+                sb.Append(" " + node + "=" + (!d.isValid ? "none" : d.TryGetFeatureValue(UnityEngine.XR.CommonUsages.devicePosition, out p) ? p.ToString("0.00") : "nopos"));
+            }
+            return sb.ToString();
         }
 
         private void OnPlayerEntered(SceneEntry e)

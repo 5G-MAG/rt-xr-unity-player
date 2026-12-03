@@ -86,7 +86,8 @@ following lines without the `XRTEST` prefix.
 | `XRTEST check done` | `@check` finished | `opened=`, `skipped=`, `failed=`, `file=` (the report, also in `scene-check.txt`); `reason=notstarted` when the check could not start |
 | `XRTEST run done` | the run ended | `scene=`, `reason=complete` (last state logged), `left` (the player was left before), `nomatch` (no scene matches, with `match=`), or `screen=lab\|settings reason=shown` |
 
-Very long `state` lines (scenes with many nodes) may be cut by `logcat`.
+A `state` line longer than 900 characters (scenes with many nodes) is split at a ` | ` into several lines, the next ones
+marked `XRTEST state t=<s> <scene> (cont.)`: logcat cuts long messages (at about 1 KB on the Quest).
 
 ## Meta Quest 3
 
