@@ -23,6 +23,18 @@ a native Unity XR provider: Unity's OpenXR package has no Linux support. The des
 
 ## Build
 
+The MPEG media pipeline (MAF: `libmaf.so`, `libmaf_cs.so`, `libavpipeline.so`) is not in the repository (`bin/` is
+git-ignored). Build it once from [rt-xr-maf-native](https://github.com/5G-MAG/rt-xr-maf-native), checked out next to this
+repository, at the commit the package's C# bindings come from:
+
+```bash
+sudo apt install meson ninja-build libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev
+tools/build-maf-linux.sh          # Packages/rt.xr.maf/bin/linux/x86_64/
+```
+
+The libraries link to the system FFmpeg (tested with FFmpeg 8). Without them, scenes still open but their media fail
+(`DllNotFoundException: avpipeline`).
+
 Close the project in the editor first (batch mode cannot share it), then:
 
 ```bash
@@ -42,6 +54,10 @@ dir=~/.config/unity3d/fivegmag/XR\ Scene\ Player
 mkdir -p "$dir" && cp -r /path/to/electric-maple/scenes/hello_xr "$dir/"
 echo hello_xr/hello_xr.gltf > "$dir/Paths"
 ```
+
+The 5G-MAG test content ([rt-xr-content](https://github.com/5G-MAG/rt-xr-content)) keeps its binaries in Git LFS: run
+`git lfs pull` (or `git lfs pull --include="video/**"`) in the checkout, otherwise the scenes fail to load
+(`GetBufferViewSlice` assertion: the `.bin` files are LFS pointers).
 
 ## Run
 
@@ -84,5 +100,11 @@ To look at what the player renders, `--size 960x540` makes the virtual screen la
   pipeline; not yet understood.
 - No depth layer: electric-maple encodes the color images only.
 - No haptics, no controller models (the app draws none).
+- **No sound in the headset:** electric-maple streams video only, so the player's audio plays on the server's sound
+  output.
+- MPEG media: `video/scene-av-independant.gltf` plays (video and audio). `video/scene-av-combined.gltf` and
+  `TV/scene.gltf` fail in avpipeline ("unsupported metadata sample entry type"): they reference `#track_ID=1` and `2`,
+  which in `bbb_360p_48k.mp4` are GPAC's object descriptor and scene description data tracks (video is track 201, audio
+  101). Not specific to Linux.
 - After several client reconnections within a few minutes, electric-maple may stop encoding ("Out of readback frames" in
   its log, black screen in the client): restart the server (the player, with `--restart`, follows).
