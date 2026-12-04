@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2023 MotionSpell
+ * Copyright (c) 2026 5G-MAG Association
  * Licensed under the License terms and conditions for use, reproduction,
  * and distribution of 5GMAG software (the “License”).
  * You may not use this file except in compliance with the License.
@@ -15,47 +16,29 @@ using System.Collections;
 using System.Collections.Generic;
 
 using UnityEngine;
-using System.Text;
-using Unity.Profiling;
 using UnityEngine.XR.ARFoundation;
+using MediaPlayer = GLTFast.MediaPlayer;
 
 namespace rt.xr.unity
 {
     using GLTFast;
 
+    enum ArSessionInitialization {
+        DISABLED = 0,
+        ENABLED = 1,
+        AUTO = 2
+    }
+
     public class SceneViewer : MonoBehaviour
     {
 
-        [SerializeField] private string m_configFileLocation ;
-    
-        string statsText = "";
-        ProfilerRecorder totalReservedMemoryRecorder;
-        ProfilerRecorder gcReservedMemoryRecorder;
-        ProfilerRecorder systemUsedMemoryRecorder;
-
-        public bool memoryUsageRecorder; // should not be editable at runtime
-        bool memoryUsageRecording;
-        int avgFpsTotal = 0;
-        int avgFpsCount = 0;
-        int minFps = int.MaxValue;
-        int maxFps = int.MinValue;
-
-        public bool autoplayAnimation = false;
-        public bool showLog = false;
-
-        int sceneIndex = 0;
 
 
 #nullable enable
-        SceneImport? gltf;
-        List<MediaPlayer>? mediaPlayers = null;
+        MpegGltfImport? mpegGltfImport;
 #nullable disable
 
         private Bounds bounds;
-        private uint maxLogMessages = 15;
-        private Queue logQueue = new Queue();
-
-        public string ConfigFileLocation { get { return m_configFileLocation; } }
 
         public delegate void GlTFLoadComplete();
         public GlTFLoadComplete onGlTFLoadComplete;
@@ -63,22 +46,69 @@ namespace rt.xr.unity
         public delegate void GlTFLoadError();
         public GlTFLoadError onGlTFLoadError;
 
+        [SerializeField]
+        private ArSessionInitialization m_Passthrough = ArSessionInitialization.AUTO;
 
         [SerializeField]
-        private GameObject arSessionPrefab;
+        
+        private GameObject m_ARSessionPrefab;
+        private GameObject m_arSessionInstance;
 
         [SerializeField]
-        private GameObject arSessionOriginPrefab;
+        private GameObject m_XROriginPrefab;
+        private GameObject m_xrOriginInstance;
 
-        private GameObject arSessionInstance;
-        private GameObject arSessionOriginInstance;
+        public Camera GetMainCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null)
+            {
+                cam = new GameObject("Created camera").AddComponent<Camera>();
+                cam.enabled = true;
+                cam.tag = "MainCamera";
+            }
+            return cam;
+        }
 
-        bool m_ARCameraEnabled = false;
-        public bool ARCameraEnabled { get { return m_ARCameraEnabled; } }
+        // the on-screen log of the player (LogHandler), which the app hides behind its own screens
+        public bool showLog
+        {
+            get { var l = FindFirstObjectByType<LogHandler>(); return l != null && l.showLog; }
+            set { var l = FindFirstObjectByType<LogHandler>(); if (l != null) l.showLog = value; }
+        }
+
+        // set by the app before loading a scene that uses MPEG_anchor, to open it as a flat preview without an AR session
+        public bool PreviewWithoutAR = false;
+        // true when the scene lists MPEG_anchor, whether or not an AR session was started for it
+        public bool SceneUsesAnchors { get; private set; }
+        public IReadOnlyList<MediaPlayer> MediaPlayers { get { return VirtualSceneGraph.GetAllMediaPlayers(); } }
+        public GltfImport CurrentImport { get { return mpegGltfImport?.Import; } }
+
+        // true when an AR session runs for the scene: it is anchored, not previewed flat, and no headset drives the camera
+        public bool ARCameraEnabled
+        {
+            get { return mpegGltfImport != null && !PreviewWithoutAR && !QuestRig.Active && PassThroughEnabled; }
+        }
+
+        public bool PassThroughEnabled { 
+            get { 
+                switch (m_Passthrough) {
+                    case ArSessionInitialization.DISABLED:
+                        return false;
+                    case ArSessionInitialization.ENABLED:
+                        return (m_XROriginPrefab != null) && (m_ARSessionPrefab != null);
+                    default: // ArSessionInitialization.AUTO
+                        if ((m_XROriginPrefab == null) || (m_ARSessionPrefab == null)){
+                            return false;                            
+                        }
+                        return mpegGltfImport.IsImplicitXrPassthrough();
+                }
+            }
+        }
 
         public void ConfigureInitialCamera()
         {
-            Camera[] _cameras = FindObjectsOfType<Camera>();
+            Camera[] _cameras = FindObjectsByType(typeof(Camera), FindObjectsSortMode.None) as Camera[];
             Camera _currentCamera = null;
             for(int i = 0; i < _cameras.Length; i++)
             {
@@ -90,6 +120,17 @@ namespace rt.xr.unity
             }
             
             var main = GetMainCamera();
+            // MPEG_viewport_recommended: the camera object that has recommended viewport data becomes the view
+            var recommended = GLTFast.MpegViewportRecommendedRuntime.PreferredCamera;
+            if (recommended != null && recommended != main)
+            {
+                main.CopyFrom(recommended);
+                main.clearFlags = CameraClearFlags.Color;
+                main.backgroundColor = Color.black;
+                recommended.enabled = false;
+                GLTFast.MpegViewportRecommendedRuntime.SetMirrorTarget(main);
+                return;
+            }
             foreach(var cam in gameObject.GetComponentsInChildren<Camera>())
             {
                 // GLTF document may define none or mutliple cameras 
@@ -107,18 +148,6 @@ namespace rt.xr.unity
             Utils.LookAt(main, bounds, transform.forward);
         }
 
-        public Camera GetMainCamera()
-        {
-            var cam = Camera.main;
-            if (cam == null)
-            {
-                cam = new GameObject("Created camera").AddComponent<Camera>();
-                cam.enabled = true;
-                cam.tag = "MainCamera";
-            }
-            return cam;
-        }
-
         public void EnsureAudioListenerExists()
         {
             // add a default listener
@@ -130,114 +159,91 @@ namespace rt.xr.unity
             }
         }
 
-        static List<MediaPlayer> CreateMediaPlayers(SceneImport gltfImport, Uri baseUri)
-        {
-            List<MediaPipelineConfig> configs = gltfImport.GetMediaPipelineConfigs(); // one config per media
-            var players = new List<MediaPlayer>(configs.Count);
-            for (var c = 0; c < configs.Count; c++)
-            {
-                var mp = MediaPlayer.Create(gltfImport.GetMedia(c, baseUri), configs[c]);
-                if (mp == null)
-                {
-                    throw new Exception("failed to create media player");
-                }
-                players.Add(mp);
-            }
-            return players;
-        }
-
-        static void CreateVideoTextures(SceneImport gltfImport, List<MediaPlayer> mediaPlayers)
-        {
-            List<VideoTexture> videoTextures = gltfImport.CreateVideoTextures();
-            foreach (VideoTexture vt in videoTextures)
-            {
-                int mediaIdx = gltfImport.GetBufferSourceMediaIndex(vt.bufferId);
-                mediaPlayers[mediaIdx].AddVideoTexture(vt);
-            }
-        }
-
-        static void CreateAudioSources(SceneImport gltfImport, GameObjectInstantiator instantiator, List<MediaPlayer> mediaPlayers)
-        {
-            if (instantiator.sceneInstance.audioSources is null)
-            {
-                return;
-            }
-            foreach (SpatialAudioSource aSrc in instantiator.sceneInstance.audioSources)
-            {
-                int mediaIdx = gltfImport.GetBufferSourceMediaIndex(aSrc.BufferId);
-                mediaPlayers[mediaIdx].AddAudioSource(aSrc);
-            }
-        }
-
         public void EnableARCamera(){
-            if (arSessionInstance == null)
+            if (m_arSessionInstance == null)
             {
-                arSessionInstance = Instantiate(arSessionPrefab);
+                m_arSessionInstance = Instantiate(m_ARSessionPrefab);
             }
-            if (arSessionOriginInstance == null)
+            if (m_xrOriginInstance == null)
             {
-                arSessionOriginInstance = Instantiate(arSessionOriginPrefab);
+                m_xrOriginInstance = Instantiate(m_XROriginPrefab);
             }
         }
 
         public void DisableARCamera(){
-            if (arSessionInstance != null)
+            if (m_arSessionInstance != null)
             {
-                ARSession arSession = arSessionInstance.GetComponent<ARSession>();
+                ARSession arSession = m_arSessionInstance.GetComponent<ARSession>();
                 arSession.enabled = false;
                 arSession.Reset();
                 arSession = null;
-                Destroy(arSessionInstance);
-                arSessionInstance = null;
+                Destroy(m_arSessionInstance);
+                m_arSessionInstance = null;
             }
 
-            if (arSessionOriginInstance != null)
+            if (m_xrOriginInstance != null)
             {
-                Destroy(arSessionOriginInstance);
-                arSessionOriginInstance = null;
+                Destroy(m_xrOriginInstance);
+                m_xrOriginInstance = null;
             }
         }
 
+        // the objects that instantiating the current scene added under this transform
+        private readonly List<GameObject> m_sceneRoots = new List<GameObject>();
+
+        // an exception while loading reports an error to the caller instead of leaving it waiting
         async public void LoadGltf(string filePath)
         {
-            Uri path = new Uri(filePath, UriKind.RelativeOrAbsolute);
-            
-            if (!path.IsAbsoluteUri)
-                path = new Uri(System.IO.Directory.GetCurrentDirectory()+"/"+path);
+            try { await LoadGltfAsync(filePath); }
+            catch (Exception e)
+            {
+                UnityEngine.Debug.LogError("Loading glTF failed: " + e.Message + " " + e.StackTrace);
+                if (onGlTFLoadError != null){
+                    onGlTFLoadError();
+                }
+            }
+        }
 
-            Uri baseUri = UriHelper.GetBaseUri(path);
-
-            gltf = new SceneImport();
-            bool success = await gltf.Load(path);
+        private async System.Threading.Tasks.Task LoadGltfAsync(string filePath)
+        {
+            mpegGltfImport = new MpegGltfImport();
+            bool success = await mpegGltfImport.LoadGltfAsync(filePath);
 
             if (success)
             {
-
-                var instantiator = new GameObjectInstantiator(gltf, transform);
-
-                m_ARCameraEnabled = (gltf.GetSourceRoot().extensionsUsed != null) && (Array.IndexOf(gltf.GetSourceRoot().extensionsUsed, "MPEG_anchor") >= 0);
-                if (m_ARCameraEnabled){
+                var root = mpegGltfImport.Import.GetSourceRoot();
+                SceneUsesAnchors = (root.extensionsUsed != null) && (Array.IndexOf(root.extensionsUsed, "MPEG_anchor") >= 0);
+                if (this.ARCameraEnabled){
                     if (!UnityEngine.XR.XRSettings.enabled){
-                            Debug.LogWarning("this player doesn't support XR mode");
+                        Debug.LogWarning("XR not available");
                     }
                     EnableARCamera();
                 }
-
-                await gltf.InstantiateSceneAsync(instantiator, sceneIndex);
-                if (autoplayAnimation)
+                else if (SceneUsesAnchors && QuestRig.Active)
                 {
-                    var legacyAnimation = instantiator.sceneInstance.legacyAnimation;
-                    if (legacyAnimation != null)
-                    {
-                        legacyAnimation.Play();
-                    }
+                    // a headset session has no AR session: the floor is the floor of the tracking space, the viewer and the
+                    // controllers are tracked; the other trackables are not resolved
+                    Debug.Log("MPEG_anchor on a headset: floor, viewer and controller trackables are resolved against the tracking space");
                 }
+                var existing = new HashSet<Transform>();
+                foreach (Transform child in transform) existing.Add(child);
+                await mpegGltfImport.InstantiateMainSceneAsync(transform);
+                foreach (Transform child in transform) if (!existing.Contains(child)) m_sceneRoots.Add(child.gameObject);
 
-                mediaPlayers = CreateMediaPlayers(gltf, baseUri);
-                CreateVideoTextures(gltf, mediaPlayers);
-                CreateAudioSources(gltf, instantiator, mediaPlayers);
+                // timed metadata for the MPEG scene extensions (animation timing, viewport, mesh linking, lights)
+                // Init on every load clears the buffer layouts cached for the previous scene
+                var timedBridge = gameObject.GetComponent<TimedMetadataBridge>();
+                if (timedBridge == null)
+                {
+                    timedBridge = gameObject.AddComponent<TimedMetadataBridge>();
+                }
+                timedBridge.Init(this);
+                // 4.3: an object that has timed media components shall not be rendered until T0 + Tinit
+                var gate = gameObject.GetComponent<TimedObjectGate>();
+                if (gate == null) gate = gameObject.AddComponent<TimedObjectGate>();
+                gate.Init(this);
 
-                if (!m_ARCameraEnabled){                
+                if (!this.ARCameraEnabled && !QuestRig.Active){
                     ConfigureInitialCamera();
                 }
                 EnsureAudioListenerExists();
@@ -249,8 +255,8 @@ namespace rt.xr.unity
             }
             else
             {
-                UnityEngine.Debug.LogError("Loading glTF failed!");
-                gltf = null; // can't call gltf.Dispose() if we didn't run an instantiator.
+                UnityEngine.Debug.LogError("Loading glTF failed! " + filePath);
+                mpegGltfImport = null; // can't call gltf.Dispose() if we didn't run an instantiator.
                 if (onGlTFLoadError != null){
                     onGlTFLoadError();
                 }
@@ -260,169 +266,55 @@ namespace rt.xr.unity
 
         public void UnloadGltfScene()
         {
+            // Dispose of all media players
+            bool wasAR = this.ARCameraEnabled;
+            foreach (var mp in VirtualSceneGraph.GetAllMediaPlayers())
+            {
+                if (mp == null) continue;
+                var holder = mp.gameObject;
+                mp.Dispose();
+                // the object that was created only to hold the player goes with it
+                if (holder != null && holder.GetComponents<Component>().Length <= 2) Destroy(holder);
+            }
+
             VirtualSceneGraph.ResetAll();
 
-            // Destroy all game objects instances
-            gltf?.Dispose();
+            // the nodes of the scene: Dispose below destroys only the assets (meshes, materials, clips, textures), and the
+            // components left on the nodes (animations, lights, audio sources, triggers) would carry over to the next scene
+            foreach (var root in m_sceneRoots) if (root != null) Destroy(root);
+            m_sceneRoots.Clear();
 
-            // Dispose of all media players
-            if (mediaPlayers != null)
+            mpegGltfImport?.Dispose();
+
+            if (wasAR)
             {
-                foreach (var mp in mediaPlayers)
-                {
-                    mp.Dispose();
-                }
-                mediaPlayers.Clear();
-                mediaPlayers = null;
-            }
-            if (m_ARCameraEnabled){
                 DisableARCamera();
             }
-            m_ARCameraEnabled = false;
-            Camera[] _cameras = FindObjectsOfType<Camera>();
+            // the headset camera belongs to the rig, not to the scene: it stays
+            Camera headset = QuestRig.Instance != null ? QuestRig.Instance.Cam : null;
+            Camera[] _cameras = FindObjectsByType(typeof(Camera), FindObjectsSortMode.None) as Camera[];
             for(int i = 0; i < _cameras.Length; i++)
             {
+                if (_cameras[i] == headset) continue;
                 Destroy(_cameras[i]);
             }
 
         }
 
-        private void enableMemoryRecorder()
-        {
-            if (memoryUsageRecording)
-            {
-                return;
-            }
-            totalReservedMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Reserved Memory");
-            gcReservedMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Reserved Memory");
-            systemUsedMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
-            memoryUsageRecording = true;
-        }
-
-        private void disposeMemoryRecorder()
-        {
-            if (!memoryUsageRecording)
-            {
-                return;
-            }
-            totalReservedMemoryRecorder.Dispose();
-            gcReservedMemoryRecorder.Dispose();
-            systemUsedMemoryRecorder.Dispose();
-            memoryUsageRecording = false;
-        }
-
-        void HandleLog(string logString, string stackTrace, LogType type)
-        {
-            logQueue.Enqueue("[" + type + "] : " + logString);
-            if (type == LogType.Exception)
-                logQueue.Enqueue(stackTrace);
-            while (logQueue.Count > maxLogMessages)
-                logQueue.Dequeue();
-        }
-
-        void OnEnable()
-        {
-            Application.logMessageReceived += HandleLog;
-        }
-
-        private void OnDisable()
-        {
-            Application.logMessageReceived -= HandleLog;
-            disposeMemoryRecorder();
-        }
-
         void Update()
         {
-            if (memoryUsageRecorder)
-            {
-                if (!memoryUsageRecording)
-                    enableMemoryRecorder();
-                var sb = new StringBuilder(800);
-
-                // int currentFps = (int)(1f / Time.unscaledDeltaTime);
-                int currentFps = (int)(1f / Time.deltaTime);
-                avgFpsTotal += currentFps;
-                avgFpsCount++;
-                if (currentFps != 0)
-                {
-                    minFps = Math.Min(minFps, currentFps);
-                }
-                maxFps = Math.Max(maxFps, currentFps);
-
-                sb.AppendLine($"FPS: {avgFpsTotal/avgFpsCount} | {minFps} ~ {maxFps} ");
-                if (totalReservedMemoryRecorder.Valid)
-                    sb.AppendLine($"Total Reserved Memory: {totalReservedMemoryRecorder.LastValue}");
-                if (gcReservedMemoryRecorder.Valid)
-                    sb.AppendLine($"GC Reserved Memory: {gcReservedMemoryRecorder.LastValue}");
-                if (systemUsedMemoryRecorder.Valid)
-                    sb.AppendLine($"System Used Memory: {systemUsedMemoryRecorder.LastValue}");
-                statsText = sb.ToString();
-            } else {
-                if (memoryUsageRecording)
-                    disposeMemoryRecorder();
-            }
-
-            if (mediaPlayers != null)
-            {
-                foreach (var mp in mediaPlayers)
-                {
-                    if (mp.autoPlay)
-                    {
-                        mp.Play();
-                    }
-                }
-            }
-
-            if (Input.GetKeyDown(KeyCode.Tab))
-            {
-                ConfigureInitialCamera();
-            }
-
-            if (Input.GetKeyDown(KeyCode.L))
-            {
-                if(showLog){
-                    showLog = false;
-                } else {
-                    showLog = true;
-                }
-            }
-        }
-
-        private void OnDrawGizmos()
-        {
-            Gizmos.color = new Color(1, 0, 0, 0.75f);
-            Gizmos.DrawCube(bounds.center, bounds.size);
-
-            Gizmos.color = new Color(0, 1, 0, 0.75f);
-            Gizmos.DrawCube(new Vector3(0, 0, 0), new Vector3(5, 5, 5));
+            // media with autoplay start as soon as they are ready, the media of an autoplayGroup together
+            MediaPlayer.UpdateAutoplay(VirtualSceneGraph.GetAllMediaPlayers());
         }
 
         void OnDestroy()
         {
-            if (mediaPlayers != null)
+            foreach (var mp in VirtualSceneGraph.GetAllMediaPlayers())
             {
-                foreach (var mp in mediaPlayers)
-                {
-                    mp.Dispose();
-                }
+                if (mp != null) mp.Dispose();
             }
         }
 
-        void OnGUI()
-        {
-            if (memoryUsageRecorder)
-                GUI.TextArea(new Rect(10, 30, 250, 50), statsText);
 
-            if (showLog)
-            {
-                int offset = 100;
-                GUILayout.BeginArea(new Rect(0, offset, Screen.width, Screen.height-2*offset));
-                GUILayout.BeginVertical();
-                GUILayout.FlexibleSpace();
-                GUILayout.Label("\n" + string.Join("\n", logQueue.ToArray()));
-                GUILayout.EndVertical();
-                GUILayout.EndArea();
-            }
-        }
     }
 }

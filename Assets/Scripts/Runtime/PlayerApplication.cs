@@ -26,11 +26,26 @@ public class PlayerApplication : MonoBehaviour
     [SerializeField] private SceneViewer m_Viewer;
     [SerializeField] private GameObject m_BackBtn;
     [SerializeField] private TMPro.TMP_Dropdown m_CameraControlDropdown;
+    [Tooltip("Editor only: playlist to load instead of <persistentDataPath>/Paths")]
+    [SerializeField] private string m_configFileLocation ;
+    [SerializeField] private LogHandler m_logHandler;
+
+    // the playlist: Paths in the persistent data path of the app, or, in the editor only, m_configFileLocation when it is set
+    public string ConfigFileLocation
+    {
+        get
+        {
+#if UNITY_EDITOR
+            if(!string.IsNullOrEmpty(m_configFileLocation)) return m_configFileLocation;
+#endif
+            return Path.Combine(Application.persistentDataPath, "Paths");
+        }
+    }
 
     void Start()
     {
-
-        m_Viewer = FindObjectOfType<SceneViewer>();
+        m_logHandler = gameObject.AddComponent<LogHandler>();
+        m_Viewer = FindFirstObjectByType<SceneViewer>();
         if(m_Viewer == null)
         {
             Debug.LogError("Can't load GlTF list items, Viewer is null");
@@ -68,15 +83,16 @@ public class PlayerApplication : MonoBehaviour
     }
 
     private void onGlTFLoadComplete(){
-        if (!m_Viewer.ARCameraEnabled){
-            enableCameraController();
-        } else {
+        if (QuestRig.Active) return;     // the headset drives the camera
+        if (m_Viewer.ARCameraEnabled){
             disableCameraController();
+        } else {
+            enableCameraController();
         }
     }
 
     public void onGlTFLoadError(){
-        m_Viewer.showLog = true;
+        m_logHandler.showLog = true;
     }
 
     private static List<glTFFile> parsePlaylist(string playlistURI)
@@ -118,21 +134,14 @@ public class PlayerApplication : MonoBehaviour
 
     private string locatePlaylist()
     {
-        string playlistURI = "";
-        
-        if(m_Viewer.ConfigFileLocation == "")
-        {
-            playlistURI = Path.Combine(Application.persistentDataPath, "Paths");
-        } else {
-            playlistURI = m_Viewer.ConfigFileLocation;
-        }
+        string playlistURI = ConfigFileLocation;
 
         Debug.Log("\n\n\n\n\n");
         Debug.Log("Loading xr player config file: "+playlistURI);
 
         if(!System.IO.File.Exists(playlistURI)){
             Debug.LogError("Config file not found: " + playlistURI);
-            m_Viewer.showLog = true;
+            m_logHandler.showLog = true;
             return "";
         }
 
@@ -183,14 +192,14 @@ public class PlayerApplication : MonoBehaviour
     {
         try
         {
-            m_Viewer.showLog = false;
+            m_logHandler.showLog = false;
             m_Viewer.LoadGltf(path);
             m_GlTFListMenu.HideList();
             m_BackBtn.gameObject.SetActive(true);
         }
         catch (Exception e)
         {
-            m_Viewer.showLog = true;
+            m_logHandler.showLog = true;
             UnityEngine.Debug.LogError(e);
         }
     }
@@ -205,11 +214,11 @@ public class PlayerApplication : MonoBehaviour
             m_GlTFListMenu.ShowList();
             disableCameraController();
             resetCameraBackground();
-            m_Viewer.showLog = false;
+            m_logHandler.showLog = false;
         }
         catch (Exception e)
         {
-            m_Viewer.showLog = true;
+            m_logHandler.showLog = true;
             UnityEngine.Debug.LogError(e);
         }
     }

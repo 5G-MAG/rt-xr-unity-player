@@ -22,17 +22,19 @@ It can be confirmed by [inspecting the application's log](https://docs.unity3d.c
 
 **Unity editor**
 
-When running the application in Unity Editor while developing, the expected location depends on the OS and Unity version:
+When running the application in Unity Editor while developing, the file is `Paths` in
+[Application.persistentDataPath](https://docs.unity3d.com/ScriptReference/Application-persistentDataPath.html), which is built
+from the company name (`fivegmag`) and the product name (`XR Scene Player`) of the player settings:
 
-- MacOS (Unity 2022): `~/Library/Application\ Support/fivegmag/rt-xr-player/Paths`
-- Windows (Unity 2022): `%userprofile%\AppData\LocalLow\fivegmag\rt-xr-player\Paths`
+- macOS: `~/Library/Application Support/fivegmag/XR Scene Player/Paths`
+- Windows: `%userprofile%\AppData\LocalLow\fivegmag\XR Scene Player\Paths`
 
-For other platforms, please refer to Unit's documentation for [Application.persistenDataPath](https://docs.unity3d.com/ScriptReference/Application-persistentDataPath.html).
+For other platforms, see Unity's documentation for [Application.persistentDataPath](https://docs.unity3d.com/ScriptReference/Application-persistentDataPath.html).
 
 ### Custom location
 
-It is possible to define a custom location for the configuration file, by setting its path in Unity's Editor:
-![set config file location](images/unity-player-config-location.png)
+In the editor only, another file can be used: set its path in *Config File Location*, on the `PlayerApplication` component
+of the `Application` object in the `XRScenePlayer` scene. Devices always read `Paths` from the default location.
 
 
 
