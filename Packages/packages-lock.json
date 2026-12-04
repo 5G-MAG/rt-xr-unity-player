@@ -1,12 +1,13 @@
 {
   "dependencies": {
-    "com.fivegmag.rt.xr.openxr-linux": {
-      "version": "file:../../rt.xr.openxr-linux",
+    "unity-openxr-linux": {
+      "version": "https://github.com/nlsdvl/unity-openxr-linux.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
         "com.unity.xr.management": "4.6.1"
-      }
+      },
+      "hash": "d07fd496485c8095754b208a56a2e0596d5e80b7"
     },
     "com.unity.burst": {
       "version": "1.8.30",

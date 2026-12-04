@@ -84,7 +84,7 @@ public static class BuildCli
         }
     }
 
-    // Linux x86_64 player (headset mode through the rt.xr.openxr-linux provider), for tools/build-linux.sh:
+    // Linux x86_64 player (headset mode through the unity-openxr-linux provider), for tools/build-linux.sh:
     //
     //   Unity -batchmode -quit -projectPath . -buildTarget Linux64 -executeMethod BuildCli.BuildLinux \
     //         [-buildOutput Build/linux/XRScenePlayer.x86_64] [-development] [-noXR]
@@ -92,7 +92,7 @@ public static class BuildCli
     // Windows, macOS and Linux share the Standalone XR loader list, which holds Unity's OpenXRLoader (no Linux support).
     // For the build, the list holds only OpenXRLinuxLoader (or nothing with -noXR); it is restored afterwards, so the
     // Windows build keeps Unity's loader. The Linux graphics API is set to Vulkan only, which the provider needs.
-    private const string LinuxLoaderType = "rt.xr.openxr.linux.OpenXRLinuxLoader";
+    private const string LinuxLoaderType = "OpenXRLinux.OpenXRLinuxLoader";
     private const string LinuxLoaderAsset = "Assets/XR/Loaders/OpenXRLinuxLoader.asset";
     private const string DefaultLinuxOutput = "Build/linux/XRScenePlayer.x86_64";
 
@@ -197,7 +197,7 @@ public static class BuildCli
     }
 
     // The provider's loader asset, created on first use. The type is looked up by name, so this file compiles when the
-    // rt.xr.openxr-linux package is not in the project (then only -noXR builds work).
+    // unity-openxr-linux package is not in the project (then only -noXR builds work).
     private static UnityEngine.XR.Management.XRLoader LinuxLoader()
     {
         var loader = AssetDatabase.LoadAssetAtPath<UnityEngine.XR.Management.XRLoader>(LinuxLoaderAsset);
@@ -207,7 +207,7 @@ public static class BuildCli
             if ((type = asm.GetType(LinuxLoaderType)) != null) break;
         if (type == null)
         {
-            Debug.LogError("BuildCli: " + LinuxLoaderType + " not found: add the rt.xr.openxr-linux package, or build with -noXR");
+            Debug.LogError("BuildCli: " + LinuxLoaderType + " not found: add the unity-openxr-linux package, or build with -noXR");
             return null;
         }
         loader = (UnityEngine.XR.Management.XRLoader)ScriptableObject.CreateInstance(type);

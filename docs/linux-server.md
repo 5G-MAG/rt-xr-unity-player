@@ -5,7 +5,7 @@ The Linux x86_64 player can replace `hello_xr` as the OpenXR application of a Mo
 images the player submits and streams them to a headset client (Quest 3 tested). The player runs **headless**: no desktop
 session is needed.
 
-XR on Linux comes from the `com.fivegmag.rt.xr.openxr-linux` package (repository `rt.xr.openxr-linux`, next to this one),
+XR on Linux comes from the [unity-openxr-linux](https://github.com/nlsdvl/unity-openxr-linux) package (a separate project),
 a native Unity XR provider: Unity's OpenXR package has no Linux support. The design and the progress are in
 [linux-openxr-provider-plan.md](linux-openxr-provider-plan.md).
 
@@ -16,8 +16,10 @@ a native Unity XR provider: Unity's OpenXR package has no Linux support. The des
 - `xvfb` (`sudo apt install xvfb`): the Unity player needs an X display even when all its images go to OpenXR, so the
   launcher gives it a private 64×64 virtual screen.
 - Unity 6000.3.23f1 with the Linux Build Support (Mono) module, to build.
-- The `rt.xr.openxr-linux` repository checked out next to this one (`Packages/manifest.json` refers to
-  `file:../../rt.xr.openxr-linux`). Its `native~/build.sh` rebuilds `libRtXrOpenXR.so`; the built library is committed.
+- The `unity-openxr-linux` package comes from its git repository (`Packages/manifest.json`), at the commit pinned in
+  `Packages/packages-lock.json`; Unity fetches it, so `git` must be installed. Its built library is committed in that
+  repository. To work on the provider, point the manifest at a local checkout instead
+  (`"unity-openxr-linux": "file:/path/to/unity-openxr-linux"`) and do not commit that change.
 - A running OpenXR runtime: for electric-maple, `electric_maple_server` (its runtime manifest is
   `server/build/openxr_electricmaple-dev.json`).
 

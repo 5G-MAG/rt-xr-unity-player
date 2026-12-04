@@ -14,7 +14,7 @@
 #   --log <file>      player log file (default: Build/player.log; "-" for the terminal); with --restart, each run overwrites it
 #   -- <args...>      arguments passed to the player, e.g. -- -xrtest "hello_xr|autoplay"
 #
-# The player quits by itself when the runtime ends its session or goes away (rt.xr.openxr-linux), so with --restart a
+# The player quits by itself when the runtime ends its session or goes away (unity-openxr-linux), so with --restart a
 # server restart is followed by a new player once the runtime's socket answers again.
 #
 # The Unity player cannot start without a display server (it crashes in DisplayManagerVK::Initialize, even with -batchmode),

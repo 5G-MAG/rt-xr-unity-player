@@ -11,4 +11,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6a5626ba1f41f6134897acfea341f68d, type: 3}
   m_Name: OpenXRLinuxSettings
-  m_EditorClassIdentifier: rt.xr.openxr-linux::rt.xr.openxr.linux.OpenXRLinuxSettings
+  m_EditorClassIdentifier: unity-openxr-linux::OpenXRLinux.OpenXRLinuxSettings
