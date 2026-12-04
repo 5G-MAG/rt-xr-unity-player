@@ -66,7 +66,7 @@ The 5G-MAG test content ([rt-xr-content](https://github.com/5G-MAG/rt-xr-content
 Start the server, then the player with the launcher:
 
 ```bash
-tools/run-linux.sh --restart --scene hello_xr
+tools/run-linux.sh --restart --scene hello_xr --runtime /path/to/electric-maple/server/build/openxr_electricmaple-dev.json
 ```
 
 - `--scene <name>` opens the scene and plays it (the same as `-- -xrtest "<name>|autoplay"`).
@@ -75,8 +75,8 @@ tools/run-linux.sh --restart --scene hello_xr
 - The player quits by itself when the runtime ends its session or stops; with `--restart` the launcher waits for the
   runtime again and starts a new player, so a server restart needs no manual step. Ctrl-C (or `SIGTERM`) stops the player
   cleanly and ends the launcher.
-- `--runtime <json>` (or `XR_RUNTIME_JSON`) chooses another runtime manifest; `--log <file>` the player log
-  (default `Build/player.log`).
+- `--runtime <json>` (or `XR_RUNTIME_JSON`) chooses the runtime manifest; without it, the OpenXR loader uses the
+  system's active runtime. `--log <file>` sets the player log (default `Build/player.log`).
 
 The client (Quest) connects to the server as with `hello_xr`; it can be started before or after the player.
 

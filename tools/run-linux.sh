@@ -8,7 +8,7 @@
 #   --wait <s>        wait up to <s> seconds for the runtime's socket before each start (default 30; 0: do not wait)
 #   --socket <path>   runtime socket to wait for (default: $XDG_RUNTIME_DIR/em_comp_ipc, electric-maple's)
 #   --player <path>   player executable (default: Build/linux/XRScenePlayer.x86_64)
-#   --runtime <json>  OpenXR runtime manifest (default: $XR_RUNTIME_JSON, else the electric-maple dev manifest)
+#   --runtime <json>  OpenXR runtime manifest (default: $XR_RUNTIME_JSON, else the system's active OpenXR runtime)
 #   --display         use the current DISPLAY / WAYLAND_DISPLAY instead of a private Xvfb (to see the window)
 #   --size WxH        size of the private Xvfb screen, which the window fills (default 64x64; larger to look at the mirror view)
 #   --log <file>      player log file (default: Build/player.log; "-" for the terminal); with --restart, each run overwrites it
@@ -24,8 +24,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLAYER="$ROOT/Build/linux/XRScenePlayer.x86_64"
-EM_RUNTIME="/mnt/shared/code/electric-maple/server/build/openxr_electricmaple-dev.json"
-RUNTIME="${XR_RUNTIME_JSON:-$EM_RUNTIME}"
+RUNTIME="${XR_RUNTIME_JSON:-}"
 USE_DISPLAY=0 SIZE=64x64 LOGFILE="$ROOT/Build/player.log" PLAYER_ARGS=() SCENE="" RESTART=0 WAIT=30
 SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/em_comp_ipc"
 
@@ -51,8 +50,11 @@ done
 
 case "$LOGFILE" in -|/*) ;; *) LOGFILE="$PWD/$LOGFILE" ;; esac # the player runs from its own folder
 [ -x "$PLAYER" ] || die "player not found: $PLAYER (build it with tools/build-linux.sh)"
-[ -f "$RUNTIME" ] || die "OpenXR runtime manifest not found: $RUNTIME (set XR_RUNTIME_JSON or --runtime)"
-export XR_RUNTIME_JSON="$RUNTIME"
+# without one, the OpenXR loader uses the active runtime (active_runtime.json under ~/.config/openxr/1 or /etc/xdg/openxr/1)
+if [ -n "$RUNTIME" ]; then
+    [ -f "$RUNTIME" ] || die "OpenXR runtime manifest not found: $RUNTIME"
+    export XR_RUNTIME_JSON="$RUNTIME"
+fi
 
 XVFB_PID="" DISPFILE=""
 cleanup()
@@ -103,7 +105,7 @@ wait_runtime()
 }
 
 echo "run-linux: $PLAYER"
-echo "run-linux: XR_RUNTIME_JSON=$XR_RUNTIME_JSON DISPLAY=${DISPLAY:-} log=$LOGFILE"
+echo "run-linux: XR_RUNTIME_JSON=${XR_RUNTIME_JSON:-<active runtime>} DISPLAY=${DISPLAY:-} log=$LOGFILE"
 cd "$(dirname "$PLAYER")"
 # a stop signal goes to the player, and Xvfb stays until the player has ended its OpenXR session and exited
 STOP=0 PLAYER_PID=""
