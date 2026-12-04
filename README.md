@@ -82,7 +82,8 @@ The project is developed for and tested mainly on Android devices, but it can be
 Windows, macOS and Linux. It is saved with Unity 6000.3.23f1.
 
 On Linux, the player can also run headless as the OpenXR application of a Monado based streaming server (electric-maple):
-see [Running the XR Scene Player on a Linux server](./docs/linux-server.md).
+see [Running the XR Scene Player on a Linux server](./docs/linux-server.md), and
+[Getting started with electric-maple and a Quest 3](./docs/getting-started-electric-maple.md) for a step-by-step setup.
 
 **By default, the project is compiled for Android 10 (API level 29), targeting the arm64 architecture.**
 

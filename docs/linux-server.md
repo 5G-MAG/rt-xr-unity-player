@@ -9,6 +9,9 @@ XR on Linux comes from the [unity-openxr-linux](https://github.com/nlsdvl/unity-
 a native Unity XR provider: Unity's OpenXR package has no Linux support. The design and the progress are in
 [linux-openxr-provider-plan.md](linux-openxr-provider-plan.md).
 
+To set everything up from scratch (server, Quest client, content, Unity, build, run), follow
+[getting-started-electric-maple.md](getting-started-electric-maple.md).
+
 ## Requirements
 
 - Linux x86_64 with a Vulkan GPU (tested: Ubuntu 26.04, NVIDIA RTX 3070, driver 595). Software Vulkan (llvmpipe) is refused
