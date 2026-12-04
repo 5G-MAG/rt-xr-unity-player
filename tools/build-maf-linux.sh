@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# License: 5G-MAG Public License (v1.0)
+# Author: Nils Duval (MotionSpell)
+# Copyright: (C) 2026 MotionSpell
+#
+# For full license terms please see the LICENSE file distributed with this program. If this file is missing then the
+# license can be retrieved from https://www.5g-mag.com/license.
+
 # Builds the MAF libraries for the Linux x86_64 player (libmaf.so, libmaf_cs.so, libavpipeline.so) from rt-xr-maf-native,
 # at the commit the C# bindings of Packages/rt.xr.maf were generated from (rt-xr-maf-native.version), and copies them to
 # Packages/rt.xr.maf/bin/linux/x86_64/ (git-ignored, like the Android libraries).
@@ -19,7 +26,7 @@ SRC="$ROOT/../rt-xr-maf-native"
 COMMIT="$(tr -d '[:space:]' < "$ROOT/Packages/rt.xr.maf/rt-xr-maf-native.version")"
 DEST="$ROOT/Packages/rt.xr.maf/bin/linux/x86_64"
 
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '9,21p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "build-maf-linux: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do

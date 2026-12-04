@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# License: 5G-MAG Public License (v1.0)
+# Author: Nils Duval (MotionSpell)
+# Copyright: (C) 2026 MotionSpell
+#
+# For full license terms please see the LICENSE file distributed with this program. If this file is missing then the
+# license can be retrieved from https://www.5g-mag.com/license.
+
 # Starts the Linux player headless, as an OpenXR app for a Monado runtime (electric-maple), the way hello_xr is started.
 #
 #   tools/run-linux.sh [options] [--scene <name>] [-- <player args...>]
@@ -28,7 +35,7 @@ RUNTIME="${XR_RUNTIME_JSON:-}"
 USE_DISPLAY=0 SIZE=64x64 LOGFILE="$ROOT/Build/player.log" PLAYER_ARGS=() SCENE="" RESTART=0 WAIT=30
 SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/em_comp_ipc"
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '9,27p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "run-linux: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do

@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# License: 5G-MAG Public License (v1.0)
+# Author: Nils Duval (MotionSpell)
+# Copyright: (C) 2026 MotionSpell
+#
+# For full license terms please see the LICENSE file distributed with this program. If this file is missing then the
+# license can be retrieved from https://www.5g-mag.com/license.
+
 # Builds the Linux x86_64 player of this Unity project from the command line, and optionally starts it.
 #
 #   tools/build-linux.sh [--output <path>] [--dev] [--no-xr] [--run] [--no-build] [-- <player args...>]
@@ -19,7 +26,7 @@ OUTPUT="Build/linux/XRScenePlayer.x86_64"
 LOG="$ROOT/Build/build-linux.log"
 DEV=0 NO_XR=0 RUN=0 BUILD=1 PLAYER_ARGS=()
 
-usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '9,21p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "build-linux: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
