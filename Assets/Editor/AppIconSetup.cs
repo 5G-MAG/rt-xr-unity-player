@@ -8,6 +8,9 @@
  * https://www.5g-mag.com/license.
  */
 
+// UnityEditor.Android exists only with the Android build module, and the icons are for Android builds only: compiled when the
+// active build target is Android (tools/build-android.sh passes -buildTarget Android), so editors without the module still open.
+#if UNITY_ANDROID
 using UnityEditor;
 using UnityEditor.Android;
 using UnityEditor.Build;
@@ -51,3 +54,4 @@ public class AppIconSetup : IPreprocessBuildWithReport
         PlayerSettings.SetPlatformIcons(target, kind, icons);
     }
 }
+#endif

@@ -240,7 +240,12 @@ namespace rt.xr.unity.app
                     break;
                 case "haptics":
                     Tip(tools, "None of the scenes in the library lists a haptic extension. This button feels the phone's vibrator, so you know what a pulse is like on this device.");
-                    var hb = Ui.Pill(tools, "Feel a pulse", () => { Handheld.Vibrate(); }, Ui.BtnStyle.Primary, "vibrate");
+                    var hb = Ui.Pill(tools, "Feel a pulse", () =>
+                    {
+#if UNITY_ANDROID || UNITY_IOS
+                        Handheld.Vibrate(); // Handheld exists only in mobile players
+#endif
+                    }, Ui.BtnStyle.Primary, "vibrate");
                     Ui.Size(hb.gameObject, -1, 104, 1);
                     break;
                 default:
