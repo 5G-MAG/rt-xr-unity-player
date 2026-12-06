@@ -32,13 +32,26 @@ shared name is used and the file name is shown as the variant.
 | Scene details | Extensions with the loader's report, media with their state, the behaviours the loader created, the scene tree, copy diagnostics. |
 | Settings | Statistics overlay, auto-hide, fill light, start camera, sources, scene check, About. |
 
+<p>
+  <img src="images/xr-scene-player-library.jpg" width="270" alt="Library: the scene opened last, then rows of scenes with their badges">
+</p>
+
+![Player: the studio apartment with a video on the TV, the camera modes and the player controls](images/xr-scene-player-player.jpg)
+
 Orbit goes round the middle of the scene's bounds, and the clip planes follow the bounds. A scene with no light of its own gets a soft light and a
 plain reflection, so metallic materials are not black.
 
 ## Extension Lab
 
-The Lab tab has a passport (a stamp the first time a scene using one of eight extension families is opened) and a page per family with the
-scenes that use it. In the player, the flask button opens the lab tools:
+The Lab tab has a passport (a stamp the first time a scene using one of six extension families is opened: video textures, spatial
+audio, anchors, interactivity, haptics, lighting), a page per family with the scenes that use it, and an extension reference that lists
+every extension with what the build does with it and the scenes that use it.
+
+<p>
+  <img src="images/xr-scene-player-lab.jpg" width="270" alt="Extension Lab: passport, Anchor playground, extension reference and the families">
+</p>
+
+In the player, the flask button opens the lab tools:
 
 - **Extension lens**: outlines the parts of a scene that carry parts the loader attached (lights, audio sources, anchors, interactivity),
   coloured by family. Tap an outline for details, focus or hide.
@@ -47,6 +60,8 @@ scenes that use it. In the player, the flask button opens the lab tools:
 - **Media pipeline**: pipeline state, buffer fill and the number of video textures and audio sources per media item.
 - **Scene tree**: nodes and the parts attached to each; tap a row to find it in the scene.
 - **Switch off**: lighting, spatial audio, interactivity, materials and video can be switched off for the current scene, to see what they add. Anchors reload the scene as a flat preview.
+
+![Extension lens on a geometry use case: interactivity and spatial audio outlines](images/xr-scene-player-lens.jpg)
 
 The Anchor playground (Lab tab) places a model from the library in the room and anchors it to the floor, to a plane, to the view or to
 the world, using the same AR session as the AR scenes.
