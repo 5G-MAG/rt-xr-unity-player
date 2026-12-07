@@ -58,9 +58,9 @@ More documentation is on the [project page](https://www.5g-mag.com/reference-too
 The player supports glTF extensions of ISO/IEC 23090-14:2025 (MPEG-I Scene Description, second
 edition).
 
-[docs/mpeg-extensions-status.md](docs/mpeg-extensions-status.md) lists each extension with its clause,
-how far it is parsed and rendered, whether it was tested on a device, the reference content in
-rt-xr-content, and the gaps against the specification.
+[docs/mpeg-extensions-status.md](docs/mpeg-extensions-status.md) starts with an index of the
+extensions (status, JSON write, reference content in rt-xr-content), followed by a
+section for each extension giving the implementation status of every property of its semantics tables.
 
 ## Downloading
 

@@ -47,3 +47,8 @@ viewer: the scene list, and once a scene is open its controls (play, pause, stop
 the scenes). It sits lower with a scene open, out of the view of the scene, and glides back in front when the head turns away.
 Point at it with either controller and press the trigger; X on the left controller shows or hides it. The passthrough button
 on the panel switches to a dark background.
+
+<p>
+  <img src="docs/images/quest-panel-scenes.jpg" width="400" alt="Headset panel in passthrough: the scene list">
+  <img src="docs/images/quest-panel-player.jpg" width="400" alt="Headset panel with hello_xr open: player controls, the controller ray and a cube on the controller">
+</p>

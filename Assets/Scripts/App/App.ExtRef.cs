@@ -32,20 +32,21 @@ namespace rt.xr.unity.app
 
         // Status words: Tested = seen working on the test phone; In code = implemented, not yet run on a device;
         // Partly = some cases work and some do not; Not supported = no implementation, or the data it needs is missing.
+        // The statuses and notes follow docs/mpeg-extensions-status.md: update both when an extension changes.
         private static readonly ExtRef[] ExtRefs =
         {
-            new ExtRef { Name = "MPEG_media", Status = ExtStatus.Tested, Note = "Local files, HTTP, HLS and DASH sources play with sound.", Try = "Open a scene with a video and press Play." },
+            new ExtRef { Name = "MPEG_media", Status = ExtStatus.Tested, Note = "Local files, HTTP, HLS and DASH sources play with sound. endTimeOffset, controls, extraParams and codecs are not used.", Try = "Open a scene with a video and press Play." },
             new ExtRef { Name = "MPEG_buffer_circular", Status = ExtStatus.Tested, Note = "Carries the decoded frames to the texture for the media above.", Try = "Open the media pipeline view in the lab tools." },
-            new ExtRef { Name = "MPEG_texture_video", Status = ExtStatus.Tested, Note = "A video shown on a surface of the scene.", Try = "Open a TV or video plane scene and press Play." },
-            new ExtRef { Name = "MPEG_accessor_timed", Status = ExtStatus.Tested, Note = "Headers sized as maf writes them; timed data of animation, scene updates, vertex correspondence and pose arrive on the media clock.", Try = "" },
-            new ExtRef { Name = "MPEG_sampler_YCbCr", Status = ExtStatus.NotSupported, Note = "Needs the Vulkan format table, which is not available here.", Try = "" },
-            new ExtRef { Name = "MPEG_audio_spatial", Status = ExtStatus.Partly, Note = "Object sources, the Annex D distance gain and reverb units (RT60, DSR, pre-delay) work; HOA stays silent because no clause gives its decoding to the output.", Try = "Switch spatial audio off in the lab tools and compare." },
-            new ExtRef { Name = "MPEG_anchor", Status = ExtStatus.Partly, Note = "Floor and plane work; tap to place offers only the surface the trackable names (floor, or the plane its geometricConstraint gives). See the trackable types below.", Try = "Open an AR scene, tap to place, tap the circle to fix." },
-            new ExtRef { Name = "MPEG_scene_interactivity", Status = ExtStatus.Tested, Note = "29 test scenes checked on the phone; user input and manipulate need a controller.", Try = "Open the behaviour monitor in the lab tools." },
-            new ExtRef { Name = "MPEG_node_interactivity", Status = ExtStatus.Tested, Note = "Node-level proximity weights, visibility and physics-only nodes checked on the phone.", Try = "Open the behaviour monitor in the lab tools." },
-            new ExtRef { Name = "MPEG_haptic", Status = ExtStatus.Partly, Note = "The haptic action is in the code; most cases are not run on a device.", Try = "" },
+            new ExtRef { Name = "MPEG_texture_video", Status = ExtStatus.Tested, Note = "A video shown on a surface of the scene. 8-bit (UNSIGNED_BYTE) pictures only.", Try = "Open a TV or video plane scene and press Play." },
+            new ExtRef { Name = "MPEG_accessor_timed", Status = ExtStatus.Tested, Note = "Headers sized as maf writes them; timed data of animation, scene updates, vertex correspondence and pose arrive on the media clock. immutable = false is not supported.", Try = "" },
+            new ExtRef { Name = "MPEG_sampler_YCbCr", Status = ExtStatus.Partly, Note = "ycbcrModel and ycbcrRange are applied to planar YCbCr 4:2:0 (3-plane and 2-plane); the components swizzle, chromaFilter and chroma offsets are not.", Try = "" },
+            new ExtRef { Name = "MPEG_audio_spatial", Status = ExtStatus.Partly, Note = "Object sources, the Annex D distance gain and reverb units (RT60, DSR, pre-delay) work; HOA stays silent because no clause gives its decoding to the output. Cluster sources are not read.", Try = "Switch spatial audio off in the lab tools and compare." },
+            new ExtRef { Name = "MPEG_anchor", Status = ExtStatus.Partly, Note = "Floor and plane work; tap to place offers only the surface the trackable names (floor, or the plane its geometricConstraint gives). minimumRequiredSpace is checked as a floor footprint on floor and plane only; the anchor light is not applied. See the trackable types below.", Try = "Open an AR scene, tap to place, tap the circle to fix." },
+            new ExtRef { Name = "MPEG_scene_interactivity", Status = ExtStatus.Partly, Note = "29 test scenes checked on the phone; user input and manipulate need a controller. ACTION_SET_AVATAR is ignored; the boundary of a primitive is not applied.", Try = "Open the behaviour monitor in the lab tools." },
+            new ExtRef { Name = "MPEG_node_interactivity", Status = ExtStatus.Partly, Note = "Node-level proximity weights, visibility and physics-only nodes checked on the phone. allowOcclusion, userInputParameters and node-level primitives are not applied.", Try = "Open the behaviour monitor in the lab tools." },
+            new ExtRef { Name = "MPEG_haptic", Status = ExtStatus.Partly, Note = "The haptic action plays a default vibration (the payload is not decoded); on a headset, on the controller of the hand in actionLocation. Most cases are not run on a device.", Try = "" },
             new ExtRef { Name = "MPEG_haptic_material", Status = ExtStatus.InCode, Note = "The haptic action reads the material table; not run on a device.", Try = "" },
-            new ExtRef { Name = "MPEG_animation_timing", Status = ExtStatus.Tested, Note = "Follows a glat track (play, pause, stop at final) on the phone.", Try = "" },
+            new ExtRef { Name = "MPEG_animation_timing", Status = ExtStatus.Tested, Note = "Follows a glat track; all eight states are in the code. Play, pause and stop at final were checked on the phone.", Try = "" },
             new ExtRef { Name = "MPEG_mesh_linking", Status = ExtStatus.Partly, Note = "A dependent mesh follows an animated skinned shadow mesh; one case checked, morph weights not tested.", Try = "" },
             new ExtRef { Name = "MPEG_scene_dynamic", Status = ExtStatus.Tested, Note = "JSON patches from a mett track move a node on the phone; new meshes and materials are not rebuilt in place.", Try = "" },
             new ExtRef { Name = "MPEG_viewport_recommended", Status = ExtStatus.InCode, Note = "Implemented; no timed file exists to test it (clause 7 defines no sample entry for it).", Try = "" },
@@ -57,9 +58,9 @@ namespace rt.xr.unity.app
 
         private static readonly TrackRef[] TrackRefs =
         {
-            new TrackRef { Type = 0, Name = "TRACKABLE_FLOOR", Status = ExtStatus.Tested, Note = "Tap to place, resize, fix, unlock and rescan." },
+            new TrackRef { Type = 0, Name = "TRACKABLE_FLOOR", Status = ExtStatus.Tested, Note = "Tap to place, resize, fix, unlock and rescan. On a Meta Quest, the floor of the tracking space." },
             new TrackRef { Type = 1, Name = "TRACKABLE_VIEWER", Status = ExtStatus.InCode, Note = "Content is locked to the head; seen rendering, not tested while moving." },
-            new TrackRef { Type = 2, Name = "TRACKABLE_CONTROLLER", Status = ExtStatus.NotSupported, Note = "No controller pose; a phone has no controller." },
+            new TrackRef { Type = 2, Name = "TRACKABLE_CONTROLLER", Status = ExtStatus.InCode, Note = "Grip pose of the left or right controller through UnityEngine.XR on a Meta Quest; aim and palm use the grip pose. A phone has no controller." },
             new TrackRef { Type = 3, Name = "TRACKABLE_PLANE", Status = ExtStatus.Partly, Note = "geometricConstraint picks the surface: HORIZONTAL_PLANE a floor or table, VERTICAL_PLANE a wall. A plain wall without a detected plane is placed on from the feature points; plane matching on a textured wall is untested." },
             new TrackRef { Type = 4, Name = "TRACKABLE_MARKER_2D", Status = ExtStatus.InCode, Note = "Image tracking is in the code; not tried with a marker." },
             new TrackRef { Type = 5, Name = "TRACKABLE_MARKER_3D", Status = ExtStatus.NotSupported, Note = "The object is never searched for." },
