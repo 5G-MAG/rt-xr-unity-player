@@ -74,28 +74,23 @@ find_unity() {
     die "Unity $ver not found in the Unity Hub folder; install it with the Android module, or set UNITY"
 }
 
-# tracked files the build may change or delete: restored afterwards when they had no local change before the build
-GUARDED=(ProjectSettings Assets/XR Packages/rt.xr.maf)
-guarded_clean() { git -C "$ROOT" diff --name-only -- "${GUARDED[@]}" 2>/dev/null || true; }
-restore_guarded() {
-    local before="$1" after changed
-    after="$(guarded_clean)"
-    # only what Unity changes: deleted files, and the settings assets it rewrites (never other edits made during the build)
-    changed="$(printf '%s\n' "$after" | grep -Fxv -f <(printf '%s\n' "$before") | sed '/^$/d' |
-        while IFS= read -r f; do
-            if [ ! -e "$ROOT/$f" ] || [[ "$f" == ProjectSettings/*.asset ]] || [[ "$f" == Assets/XR/*.asset ]]; then echo "$f"; fi
-        done || true)"
+# A build leaves the tracked files as they were (XR Management and AR Foundation add their settings to the preloaded assets
+# only during the build; the settings are committed in the form Unity writes them). Any tracked file a build still changes is
+# listed and kept, so that it can be looked at, never committed by accident.
+tracked_changes() { git -C "$ROOT" status --porcelain --untracked-files=no 2>/dev/null | cut -c4- || true; }
+report_changes() {
+    local before="$1" changed
+    changed="$(tracked_changes | grep -Fxv -f <(printf '%s\n' "$before") | sed '/^$/d' || true)"
     [ -n "$changed" ] || return 0
-    echo "build-android: putting back $(echo "$changed" | wc -l) tracked file(s) the build changed or deleted:"
-    echo "$changed" | sed 's/^/    /'
-    echo "$changed" | (cd "$ROOT" && xargs -d '\n' git checkout --)
+    echo "build-android: warning: the build changed $(echo "$changed" | wc -l) tracked file(s); check them before committing:" >&2
+    echo "$changed" | sed 's/^/    /' >&2
 }
 
 if [ "$BUILD" -eq 1 ]; then
     UNITY_BIN="$(find_unity)"
     IN_GIT=0
     git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 && IN_GIT=1
-    [ "$IN_GIT" -eq 1 ] && BEFORE="$(guarded_clean)"
+    [ "$IN_GIT" -eq 1 ] && BEFORE="$(tracked_changes)"
     mkdir -p "$(dirname "$LOG")"
     args=(-batchmode -quit -projectPath "$ROOT" -buildTarget Android
           -executeMethod BuildCli.BuildAndroid -buildOutput "$APK" -logFile "$LOG")
@@ -106,7 +101,7 @@ if [ "$BUILD" -eq 1 ]; then
     "$UNITY_BIN" "${args[@]}"
     status=$?
     set -e
-    [ "$IN_GIT" -eq 1 ] && restore_guarded "$BEFORE"
+    [ "$IN_GIT" -eq 1 ] && report_changes "$BEFORE"
     if [ "$status" -ne 0 ]; then
         if grep -q "another Unity instance is running" "$LOG" 2>/dev/null; then
             die "the project is open in the Unity editor; close it and try again"

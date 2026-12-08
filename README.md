@@ -149,9 +149,8 @@ tools/build-android.sh --no-build --run -s <serial>   # install and start the ex
 
 Other options: `--dev` for a development build, `--output <apk>` for another path. The script finds the Unity version named in
 `ProjectSettings/ProjectVersion.txt` in the Unity Hub folder (macOS or Linux); set `UNITY` to use another editor executable. The
-Unity log is written to `Build/build-android.log`. A build rewrites some tracked files (Player and XR settings) and deletes the
-tracked `.meta` files of the macOS and Windows libraries, which an Android checkout does not hold; the script puts back the files
-that had no local change before the build and lists them. An app built on another computer is signed with another key: Android
+Unity log is written to `Build/build-android.log`. A build leaves the tracked files as they were; if one is changed all the
+same, the script lists it and keeps it, so check it before committing. An app built on another computer is signed with another key: Android
 refuses to update it (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), so uninstall it first with
 `adb uninstall com.fivegmag.rtxrplayer`, which also deletes its data folder and the content in it. `--quest` builds the Meta Quest 3 app instead
 (`Build/quest/rt-xr-unity-player-quest.apk`): the same scene with the OpenXR loader, set for that build only (see [DEVICES.md](DEVICES.md)).
