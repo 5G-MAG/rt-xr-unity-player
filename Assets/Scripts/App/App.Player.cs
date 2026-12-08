@@ -675,8 +675,16 @@ namespace rt.xr.unity.app
                 else s = m_mediaPlaying.ContainsKey(mp) && m_mediaPlaying[mp] ? "Buffering " + FormatTime(mp.CurrentTime) : "Paused at " + FormatTime(Math.Max(0, mp.CurrentTime));
                 kv.Value.text = s;
                 kv.Value.color = mp.Error ? Ui.Bad : Ui.Dim;
-                if (m_playLabel != null) m_playLabel.text = AnyMediaPlaying() ? "Pause" : "Play";
-                if (advancing && Time.unscaledTime - m_userToggleAt > 2.5f && m_mediaPlaying.ContainsKey(mp) && !m_mediaPlaying[mp]) { m_mediaPlaying[mp] = true; if (m_mediaIcon.ContainsKey(mp)) m_mediaIcon[mp].sprite = Ui.Icon("pause"); }
+                if (m_playLabel != null) m_playLabel.text = AnyMediaPlaying() && m_mediaPlaying.Keys.Any(p => p != null && p.Started && !m_mediaStopped.Contains(p)) ? "Pause" : "Play";
+                if (advancing && Time.unscaledTime - m_userToggleAt > 2.5f && m_mediaPlaying.ContainsKey(mp) && !m_mediaPlaying[mp]) m_mediaPlaying[mp] = true;
+                // the button shows Pause while the media plays (also when it started by itself: autoplay), Play otherwise
+                bool showPause = ShowsPause(mp.Started, m_mediaStopped.Contains(mp), m_mediaPlaying.ContainsKey(mp) && m_mediaPlaying[mp]);
+                Image icon;
+                if (m_mediaIcon.TryGetValue(mp, out icon) && icon != null)
+                {
+                    var sprite = Ui.Icon(showPause ? "pause" : "play");
+                    if (icon.sprite != sprite) icon.sprite = sprite;
+                }
             }
         }
 
@@ -798,6 +806,19 @@ namespace rt.xr.unity.app
         // away or below the floor (seen at 3.3 m under the floor and 9 m away). The nearest point that lies within reach is used:
         // no further than 6 m, and for a horizontal surface below the eyes and no more than 2.2 m below them.
         private const float FeaturePointMaxDistance = 6f, FeaturePointMaxDrop = 2.2f;
+        /// <summary>Whether a media button shows Pause: the media has started, is not stopped and plays (also when it
+        /// started by itself, through autoplay). Otherwise it shows Play.</summary>
+        public static bool ShowsPause(bool started, bool stopped, bool playing)
+        {
+            return started && !stopped && playing;
+        }
+
+        /// <summary>The volume once the content of an AR scene is shown: silent only when the user muted it.</summary>
+        public static float VolumeWhenShown(bool muted)
+        {
+            return muted ? 0f : 1f;
+        }
+
         public static bool IsPlausibleFeaturePoint(Vector3 point, Vector3 eyes, bool onWall)
         {
             if ((point - eyes).magnitude > FeaturePointMaxDistance) return false;
@@ -1127,7 +1148,9 @@ namespace rt.xr.unity.app
                 && (m_arPlaced || (GLTFast.AnchorPlacement.TapToPlace && GLTFast.AnchorPlacement.HasPlaceable && !GLTFast.AnchorPlacement.AnyAwaiting)))
             {
                 GLTFast.MediaPlayer.ContentShown = true;
-                AudioListener.volume = 1f;
+                AudioListener.volume = VolumeWhenShown(m_muted);
+                // the volume slider was built while the scene was silent (volume 0 until the content is shown)
+                if (m_volume != null) m_volume.SetValueWithoutNotify(AudioListener.volume);
                 Debug.Log("App: content shown");
             }
             if (m_arPlaced && st == ARSessionState.SessionTracking) text = "Scene placed on " + SurfaceName(true) + ". Look around to find it.";
