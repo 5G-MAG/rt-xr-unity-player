@@ -485,7 +485,8 @@ namespace rt.xr.unity.app
         // a flat preview has no AR session: the anchor parts would only report errors every frame
         private void StopAnchorParts()
         {
-            foreach (var mb in m_viewer.GetComponentsInChildren<MonoBehaviour>(true))
+            // the loader creates each trackable and anchor as a GameObject of its own at the root of the scene, not under the viewer
+            foreach (var mb in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (mb == null) continue;
                 string n = mb.GetType().Name;
