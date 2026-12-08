@@ -170,7 +170,7 @@ namespace rt.xr.unity.app
             if (target == "@check") { RunAllScenes(); yield break; }
             if (target == "@lab") { ShowLab(); Debug.Log("XRTEST run done screen=lab reason=shown"); yield break; }
             if (target == "@settings") { ShowSettings(); Debug.Log("XRTEST run done screen=settings reason=shown"); yield break; }
-            var e = Catalog.Entries.FirstOrDefault(x => x.FileName.ToLowerInvariant().Contains(target.ToLowerInvariant()));
+            var e = FindTestEntry(Catalog.Entries, target);
             if (e == null) { Debug.Log("XRTEST run done scene=none reason=nomatch match=" + target); yield break; }
             m_testSceneCam = flags.Contains("scenecam");
             m_testAutoplay = flags.Contains("autoplay");
@@ -619,6 +619,24 @@ namespace rt.xr.unity.app
             string s = Regex.Replace(raw, "^(TRIGGER|ACTION|TRACKABLE)_", "");
             s = s.Replace('_', ' ').ToLowerInvariant();
             return char.ToUpper(s[0]) + s.Substring(1);
+        }
+
+        // The scene a test command names: the file name itself ("scene.gltf"), else a path ending ("video/scene.gltf"), else the
+        // first file name that contains the text ("floor"). A name shared by several folders is told apart by its folder.
+        public static SceneEntry FindTestEntry(IEnumerable<SceneEntry> entries, string target)
+        {
+            if (entries == null || string.IsNullOrEmpty(target)) return null;
+            string t = target.Trim().Replace('\\', '/').ToLowerInvariant();
+            var list = entries.Where(x => x != null && x.FileName != null).ToList();
+            string Path(SceneEntry x) { return (x.Uri ?? x.FileName).Replace('\\', '/').ToLowerInvariant(); }
+            if (t.Contains("/"))
+            {
+                var byPath = list.FirstOrDefault(x => Path(x).EndsWith("/" + t) || Path(x) == t);
+                if (byPath != null) return byPath;
+                return list.FirstOrDefault(x => Path(x).Contains(t));
+            }
+            return list.FirstOrDefault(x => x.FileName.ToLowerInvariant() == t)
+                ?? list.FirstOrDefault(x => x.FileName.ToLowerInvariant().Contains(t));
         }
 
         // Table 4, controls: "Specifies that media controls should be displayed (such as a play/pause button etc)." Default false: the

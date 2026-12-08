@@ -46,7 +46,9 @@ When both are given, the intent extra is used and `autoopen.txt` is left in plac
 
 | Target | What it does |
 |---|---|
-| a part of a scene file name, e.g. `scene_ycbcr` | Opens the first scene of the library whose file name contains it (case does not matter). |
+| a scene file name, e.g. `video-plane.gltf` | Opens the scene with this file name (case does not matter). |
+| a path ending, e.g. `video/scene.gltf` | Opens the scene whose path ends with it: tells apart scenes of the same name in different folders. |
+| a part of a scene file name, e.g. `scene_ycbcr` | Without an exact file name, opens the first scene of the library whose file name contains it. |
 | `@check` | The scene check: opens every scene as a flat preview, one after the other, and reports what it observed. |
 | `@lab` | Shows the Extension Lab. |
 | `@settings` | Shows Settings. |
