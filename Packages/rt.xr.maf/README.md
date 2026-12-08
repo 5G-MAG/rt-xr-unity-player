@@ -78,10 +78,11 @@ licence terms of what you distribute.
 Needs the Android NDK. The one Unity Hub installs with the Android module works, e.g. on macOS
 `/Applications/Unity/Hub/Editor/6000.3.23f1/PlaybackEngines/AndroidPlayer/NDK`.
 
-**FFmpeg.** Build FFmpeg 7.1 for `arm64-v8a` with the container of
-[rt-common-shared/avcodec-build](https://github.com/5G-MAG/rt-common-shared/tree/main/avcodec-build), as described in
-`subprojects/avpipeline/Dockerfile`. Put the result (`include/`, `lib/*.so`, `LICENSE`) in
-`subprojects/avpipeline/external/avcodec/android/arm64-v8a`.
+**FFmpeg.** Build FFmpeg 7.1 for `arm64-v8a` with
+[rt-common-shared/avcodec-build](https://github.com/5G-MAG/rt-common-shared/tree/main/avcodec-build), as its README describes
+(its container, or `build.sh` with a local NDK). Build it with libxml2 (`LIBXML2_SRC_DIR`, which the container sets): without it
+FFmpeg has no DASH demuxer and `MPEG_media` items that point at a DASH manifest (`.mpd`) fail to open. Put the result
+(`include/`, `lib/*.so`, `LICENSE`, `LICENSE.libxml2`) in `subprojects/avpipeline/external/avcodec/android/arm64-v8a`.
 
 **Cross file.** `crossfile/android-arm64-v8a` points at a Windows NDK. On macOS or Linux, write your own, e.g.
 `crossfile/android-arm64-v8a.local` (`darwin-x86_64` is also the folder name on Apple silicon):
@@ -109,11 +110,11 @@ The libraries in the package are built for API level 28, as the committed cross 
 (`AndroidMinSdkVersion`), so either works.
 
 **Build and install.** `scripts/build_android.sh` names a cross file that does not exist; run meson directly, in the folder
-`scripts/install_android.sh` reads. The Unity rendering plugin (`maf_unity`) is not used by the package, so disable it:
+`scripts/install_android.sh` reads:
 
 ```sh
 B=build/android/arm64-v8a
-meson setup --wipe $B --cross-file crossfile/android-arm64-v8a.local -Dunityplugin=disabled \
+meson setup --wipe $B --cross-file crossfile/android-arm64-v8a.local \
   -Davpipeline=true -Davpipeline:avcodec_dir=external/avcodec/android/arm64-v8a
 meson compile -C $B
 git describe --always --dirty > $B/rt-xr-maf-native.version
@@ -145,7 +146,7 @@ make -j8 && make install && cd -
 
 ```sh
 B=builddir/osx
-meson setup --wipe $B -Davpipeline=true -Davpipeline:avcodec_dir=external/avcodec/osx -Dunityplugin=disabled
+meson setup --wipe $B -Davpipeline=true -Davpipeline:avcodec_dir=external/avcodec/osx
 meson compile -C $B
 git describe --always --dirty > $B/rt-xr-maf-native.version
 scripts/install_osx.sh "$PKG"
@@ -170,11 +171,11 @@ first run. Run them in a *Developer PowerShell for Visual Studio* (MSVC), with G
 from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases). Extract it so that
 `subprojects/avpipeline/external/avcodec/win/x86_64` holds `bin/*.dll`, `lib/*.lib` and `include/`.
 
-**Build.** The Unity rendering plugin has no Windows backend, so disable it:
+**Build.**
 
 ```powershell
 $B = "builddir/win"
-meson setup --wipe $B -Davpipeline=true -Davpipeline:avcodec_dir=external/avcodec/win/x86_64 -Dunityplugin=disabled
+meson setup --wipe $B -Davpipeline=true -Davpipeline:avcodec_dir=external/avcodec/win/x86_64
 meson compile -C $B
 ```
 

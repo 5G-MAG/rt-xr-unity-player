@@ -40,50 +40,50 @@ of the `Application` object in the `XRScenePlayer` scene. Devices always read `P
 
 ## Push gltf content and configuration file to an Android device
 
+Install the app and start it once: Android creates its data folder (`/storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files`)
+when the app starts.
+
 **1. Push gltf content to the device**
 
-Create a directory to upload content:
+Use the helper script of [rt-xr-content](https://github.com/5G-MAG/rt-xr-content) (set up as its
+[scripts.md](https://github.com/5G-MAG/rt-xr-content/blob/main/scripts.md) describes). It sends each folder as one archive and
+unpacks it in the app's data folder:
 
 ```
-adb shell
-mkdir -p /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/rt-xr-content
+cd rt-xr-content
+./rtxrcontent.py push awards furnitures studio_apartment
 ```
 
-Push content to the device:
-
-```
-cd ~/code/5G-MAG/rt-xr-content/
-
-adb push ./awards /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/rt-xr-content/
-adb push ./furnitures /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/rt-xr-content/
-adb push ./studio_apartment /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/rt-xr-content/
-```
+A plain `adb push ./awards <data folder>/awards` fails on some phones (`secure_mkdirs failed`): adb cannot create the
+sub-folders of a folder it copies into the app's data folder.
 
 **2. Create corresponding configuration file**
 
-Create a simple file named `Paths` listing the gltf content, one document for each line:
+`./rtxrcontent.py config awards furnitures studio_apartment` writes and pushes a `Paths` file that lists every scene of these
+folders. Written by hand, the file lists the gltf documents one per line, for example:
 ```
-rt-xr-content/awards/scene.gltf
-rt-xr-content/awards/scene_plane_anchoring.gltf
-rt-xr-content/furnitures/floor_anchoring.gltf
-rt-xr-content/studio_apartment/studio_apartment.gltf
-```
-
-Note that file paths in this exemple are relative. These are interpreted as relative to the `Paths` configuration file.
-
-
-**3. Push the `Paths` configuration file to the device:**
-```
-adb push ./Paths /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files
+awards/awards.gltf
+awards/awards_plane_anchoring.gltf
+furnitures/sofa_floor_anchoring.gltf
+studio_apartment/studio_apartment.gltf
 ```
 
-The device's `/storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files` should now contain the `Paths` configuration file, as well as the `rt-xr-content` directory and the content we uploaded:
+The paths in this example are relative: they are interpreted as relative to the `Paths` configuration file.
+
+**3. Push the `Paths` configuration file to the device** (not needed after `rtxrcontent.py config`):
+```
+adb push ./Paths /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/Paths
+```
+
+The device's `/storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files` now holds the `Paths` configuration file and the
+content folders:
 ```
 adb shell ls /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files
 Paths
-rt-xr-content
-Unity
+awards
+furnitures
 il2cpp
+studio_apartment
 ```
 
 Content pushed to this location on the android device persists until the application is uninstalled.
@@ -91,12 +91,12 @@ Content pushed to this location on the android device persists until the applica
 
 ## Serving gltf document from an http server
 
-Example of `Paths` configuration file to serve content of the [rt-xr-content](http://github.com/rt-xr-content) repository from an http server on a local network:
+Example of `Paths` configuration file to serve content of the [rt-xr-content](https://github.com/5G-MAG/rt-xr-content) repository from an http server on a local network:
 
 ```
-http://192.168.1.234/rt-xr-content/awards/scene.gltf
-http://192.168.1.234/rt-xr-content/awards/scene_plane_anchoring.gltf
-http://192.168.1.234/rt-xr-content/furnitures/floor_anchoring.gltf
+http://192.168.1.234/rt-xr-content/awards/awards.gltf
+http://192.168.1.234/rt-xr-content/awards/awards_plane_anchoring.gltf
+http://192.168.1.234/rt-xr-content/furnitures/sofa_floor_anchoring.gltf
 http://192.168.1.234/rt-xr-content/studio_apartment/studio_apartment.gltf
 ```
 
