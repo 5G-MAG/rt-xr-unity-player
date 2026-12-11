@@ -37,7 +37,7 @@ The **Usage** column copies the specification: M is mandatory, O is optional, CM
 | [`MPEG_texture_video`](#mpeg_texture_video) | 5.3.1 | 🟡 Partial | stub | TV, ar-video-plane, studio_apartment, video |
 | [`MPEG_mesh_linking`](#mpeg_mesh_linking) | 5.3.2 | 🟡 Partial | no | none |
 | [`MPEG_audio_spatial`](#mpeg_audio_spatial) | 5.4.1 | 🟡 Partial | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
-| [`MPEG_viewport_recommended`](#mpeg_viewport_recommended) | 5.5.1 | ✅ Full | no | none |
+| [`MPEG_viewport_recommended`](#mpeg_viewport_recommended) | 5.5.1 | ✅ Full | no | viewport_recommended |
 | [`MPEG_animation_timing`](#mpeg_animation_timing) | 5.5.2 | 🟡 Partial | no | animation_timing |
 | [`MPEG_anchor`](#mpeg_anchor) | 8.1.1 | 🟡 Partial | partial | anchoring, ar-video-plane, awards, furnitures |
 | ↳ [`TRACKABLE_FLOOR`](#trackable-types) | 8.1.2.1.1 | ✅ Full | | anchoring, ar-video-plane, awards, furnitures, hello_xr |
@@ -272,6 +272,8 @@ Object sources with the distance gain of Annex D, reverb units, `playbackSpeed` 
 Clause 5.5.1 · ✅ Full · JSON write: no
 
 The parser also accepts a `viewports` array that is not part of Table 19.
+
+ISO/IEC 23090-14 defines no carriage for the timed accessors (5.5.1.3 NOTE). The values come from a timed metadata track with the `tacc` sample entry, a convention of rt-xr-maf-native, as for `MPEG_lights_punctual`.
 
 **Table 19: extension**
 
