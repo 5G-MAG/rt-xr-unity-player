@@ -675,8 +675,16 @@ namespace rt.xr.unity.app
                 else s = m_mediaPlaying.ContainsKey(mp) && m_mediaPlaying[mp] ? "Buffering " + FormatTime(mp.CurrentTime) : "Paused at " + FormatTime(Math.Max(0, mp.CurrentTime));
                 kv.Value.text = s;
                 kv.Value.color = mp.Error ? Ui.Bad : Ui.Dim;
-                if (m_playLabel != null) m_playLabel.text = AnyMediaPlaying() ? "Pause" : "Play";
-                if (advancing && Time.unscaledTime - m_userToggleAt > 2.5f && m_mediaPlaying.ContainsKey(mp) && !m_mediaPlaying[mp]) { m_mediaPlaying[mp] = true; if (m_mediaIcon.ContainsKey(mp)) m_mediaIcon[mp].sprite = Ui.Icon("pause"); }
+                if (m_playLabel != null) m_playLabel.text = AnyMediaPlaying() && m_mediaPlaying.Keys.Any(p => p != null && p.Started && !m_mediaStopped.Contains(p)) ? "Pause" : "Play";
+                if (advancing && Time.unscaledTime - m_userToggleAt > 2.5f && m_mediaPlaying.ContainsKey(mp) && !m_mediaPlaying[mp]) m_mediaPlaying[mp] = true;
+                // the button shows Pause while the media plays (also when it started by itself: autoplay), Play otherwise
+                bool showPause = ShowsPause(mp.Started, m_mediaStopped.Contains(mp), m_mediaPlaying.ContainsKey(mp) && m_mediaPlaying[mp]);
+                Image icon;
+                if (m_mediaIcon.TryGetValue(mp, out icon) && icon != null)
+                {
+                    var sprite = Ui.Icon(showPause ? "pause" : "play");
+                    if (icon.sprite != sprite) icon.sprite = sprite;
+                }
             }
         }
 
@@ -684,15 +692,32 @@ namespace rt.xr.unity.app
         private readonly Dictionary<MediaPlayer, float> m_lastAdvance = new Dictionary<MediaPlayer, float>();
         private static string FormatTime(double t) { int s = (int)Math.Max(0, t); return (s / 60) + ":" + (s % 60).ToString("00"); }
 
-        // The AR session of the viewer detects planes but has no raycast component: add one to the XR Origin so taps can hit them.
+        // The AR session of the viewer detects planes but has no raycast component: add one so taps can hit them. A raycast hit
+        // names its plane only when the ARPlaneManager has registered with the ARRaycastManager, which the plane manager does in
+        // its OnEnable and only with a raycast manager on its own GameObject. The raycast manager therefore goes on the plane
+        // manager's GameObject, and a plane manager that is already enabled is enabled again so that it registers.
         private ARRaycastManager EnsureRaycastManager()
         {
-            var rm = FindFirstObjectByType<ARRaycastManager>();
+            var pm = FindFirstObjectByType<ARPlaneManager>();
+            var rm = pm != null ? pm.GetComponent<ARRaycastManager>() : FindFirstObjectByType<ARRaycastManager>();
             if (rm != null) return rm;
             var origin = FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>();
-            if (origin == null) return null;
-            rm = origin.gameObject.AddComponent<ARRaycastManager>();
-            Debug.Log("App: raycast manager added to the XR Origin");
+            rm = AddRaycastManager(pm, origin != null ? origin.gameObject : null);
+            if (rm != null) Debug.Log("App: raycast manager added to " + rm.gameObject.name + (pm != null ? ", plane manager registered" : ", no plane manager yet"));
+            return rm;
+        }
+
+        public static ARRaycastManager AddRaycastManager(ARPlaneManager pm, GameObject fallbackHost)
+        {
+            GameObject host = pm != null ? pm.gameObject : fallbackHost;
+            if (host == null) return null;
+            var rm = host.GetComponent<ARRaycastManager>();
+            if (rm == null) rm = host.AddComponent<ARRaycastManager>();
+            if (pm != null && pm.enabled)
+            {
+                pm.enabled = false;
+                pm.enabled = true;
+            }
             return rm;
         }
 
@@ -749,9 +774,10 @@ namespace rt.xr.unity.app
             }
             // No plane there: use the surface the phone estimates from the feature points under the finger, if it is of the kind wanted.
             hits.Clear();
-            if (rm.Raycast(screenPos, hits, TrackableType.FeaturePoint))
+            int pick = rm.Raycast(screenPos, hits, TrackableType.FeaturePoint) ? PlausibleFeaturePoint(hits, cam) : -1;
+            if (pick >= 0)
             {
-                var h = hits[0];
+                var h = hits[pick];
                 Vector3 n = h.pose.up;
                 bool wall = Mathf.Abs(Vector3.Dot(n, Vector3.up)) < 0.5f;
                 Debug.Log("App: tap feature point normal=" + n.ToString("0.00") + " wall=" + wall);
@@ -774,6 +800,40 @@ namespace rt.xr.unity.app
             else if (otherKind > 0) Toast("This scene's anchor asks for " + SurfaceName(true) + ". Tap a dotted surface.", 3.5f);
             else Toast("No surface there yet. Move the phone slowly so it can see " + SurfaceName(true) + ".", 3.5f);
             return true;
+        }
+
+        // A feature point is a single tracked point, often a wrong one: a reflection in glass or a mismatched point puts it metres
+        // away or below the floor (seen at 3.3 m under the floor and 9 m away). The nearest point that lies within reach is used:
+        // no further than 6 m, and for a horizontal surface below the eyes and no more than 2.2 m below them.
+        private const float FeaturePointMaxDistance = 6f, FeaturePointMaxDrop = 2.2f;
+        /// <summary>Whether a media button shows Pause: the media has started, is not stopped and plays (also when it
+        /// started by itself, through autoplay). Otherwise it shows Play.</summary>
+        public static bool ShowsPause(bool started, bool stopped, bool playing)
+        {
+            return started && !stopped && playing;
+        }
+
+        /// <summary>The volume once the content of an AR scene is shown: silent only when the user muted it.</summary>
+        public static float VolumeWhenShown(bool muted)
+        {
+            return muted ? 0f : 1f;
+        }
+
+        public static bool IsPlausibleFeaturePoint(Vector3 point, Vector3 eyes, bool onWall)
+        {
+            if ((point - eyes).magnitude > FeaturePointMaxDistance) return false;
+            if (!onWall && (point.y > eyes.y || point.y < eyes.y - FeaturePointMaxDrop)) return false;
+            return true;
+        }
+
+        private int PlausibleFeaturePoint(List<ARRaycastHit> hits, Camera cam)
+        {
+            for (int i = 0; i < hits.Count; i++)
+            {
+                if (cam == null || IsPlausibleFeaturePoint(hits[i].pose.position, cam.transform.position, m_placeOnWall)) return i;
+            }
+            if (hits.Count > 0) Debug.Log("App: tap feature points rejected, " + hits.Count + " too far or not below the eyes, first at " + hits[0].pose.position.ToString("0.00"));
+            return -1;
         }
 
         // Wall: upright, facing the viewer. The distance comes from a detected surface or a feature point under the finger, else 1.5 m.
@@ -1088,7 +1148,9 @@ namespace rt.xr.unity.app
                 && (m_arPlaced || (GLTFast.AnchorPlacement.TapToPlace && GLTFast.AnchorPlacement.HasPlaceable && !GLTFast.AnchorPlacement.AnyAwaiting)))
             {
                 GLTFast.MediaPlayer.ContentShown = true;
-                AudioListener.volume = 1f;
+                AudioListener.volume = VolumeWhenShown(m_muted);
+                // the volume slider was built while the scene was silent (volume 0 until the content is shown)
+                if (m_volume != null) m_volume.SetValueWithoutNotify(AudioListener.volume);
                 Debug.Log("App: content shown");
             }
             if (m_arPlaced && st == ARSessionState.SessionTracking) text = "Scene placed on " + SurfaceName(true) + ". Look around to find it.";

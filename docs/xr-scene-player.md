@@ -64,7 +64,8 @@ In the player, the flask button opens the lab tools:
 ![Extension lens on a geometry use case: interactivity and spatial audio outlines](images/xr-scene-player-lens.jpg)
 
 The Anchor playground (Lab tab) places a model from the library in the room and anchors it to the floor, to a plane, to the view or to
-the world, using the same AR session as the AR scenes.
+the world, using the same AR session as the AR scenes. For the floor and a plane, *Place here* puts the model on the surface under
+the ring at the middle of the screen.
 
 "Open every scene and report" in Settings opens each scene in turn as a flat preview and lists what was observed (opened or not,
 extensions the loader reported as unsupported, missing media). It writes the same report to `scene-check.txt` in the app's data folder.
@@ -84,7 +85,6 @@ Outside test runs the `XRTEST` diagnostics are off. [testing.md](testing.md) des
 
 ## Known limits
 
-- The user input trigger always reports true in the glTFast fork (`UserInputNodeTrigger.Resolve`), so a scene using it behaves as if the input were given.
-- Scenes whose anchors are markers (2D, 3D, geolocation) or detected geometry need a live AR session. In a flat preview the loader's anchor code reports errors every frame, and the scene check skips them.
+- Scenes whose anchors are markers (2D, 3D, geolocation) or detected geometry need a live AR session to be placed. A flat preview stops their anchor parts and shows the content where the scene file puts it; the scene check skips them.
 - Anchor types that need a marker, a controller or geolocation are not available in the playground.
 - Scenes in sub-folders of the app's data folder could not be read on one phone (HTTP 404 on a `file://` address); the same scenes load over HTTP.

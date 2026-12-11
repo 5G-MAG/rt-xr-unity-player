@@ -22,6 +22,10 @@
 #
 # Unity is found from ProjectSettings/ProjectVersion.txt in the Unity Hub folder; set UNITY to the editor executable to use
 # another one. The Unity editor must not have this project open: batch mode cannot share it.
+#
+# A build in batch mode rewrites some tracked files (Player and XR settings) and deletes the tracked .meta files of the
+# libraries of other platforms (macOS, Windows) that a checkout for Android does not hold. Files that were unchanged before
+# the build are put back afterwards; the script lists them.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -70,8 +74,23 @@ find_unity() {
     die "Unity $ver not found in the Unity Hub folder; install it with the Android module, or set UNITY"
 }
 
+# A build leaves the tracked files as they were (XR Management and AR Foundation add their settings to the preloaded assets
+# only during the build; the settings are committed in the form Unity writes them). Any tracked file a build still changes is
+# listed and kept, so that it can be looked at, never committed by accident.
+tracked_changes() { git -C "$ROOT" status --porcelain --untracked-files=no 2>/dev/null | cut -c4- || true; }
+report_changes() {
+    local before="$1" changed
+    changed="$(tracked_changes | grep -Fxv -f <(printf '%s\n' "$before") | sed '/^$/d' || true)"
+    [ -n "$changed" ] || return 0
+    echo "build-android: warning: the build changed $(echo "$changed" | wc -l) tracked file(s); check them before committing:" >&2
+    echo "$changed" | sed 's/^/    /' >&2
+}
+
 if [ "$BUILD" -eq 1 ]; then
     UNITY_BIN="$(find_unity)"
+    IN_GIT=0
+    git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 && IN_GIT=1
+    [ "$IN_GIT" -eq 1 ] && BEFORE="$(tracked_changes)"
     mkdir -p "$(dirname "$LOG")"
     args=(-batchmode -quit -projectPath "$ROOT" -buildTarget Android
           -executeMethod BuildCli.BuildAndroid -buildOutput "$APK" -logFile "$LOG")
@@ -82,9 +101,16 @@ if [ "$BUILD" -eq 1 ]; then
     "$UNITY_BIN" "${args[@]}"
     status=$?
     set -e
+    [ "$IN_GIT" -eq 1 ] && report_changes "$BEFORE"
     if [ "$status" -ne 0 ]; then
         if grep -q "another Unity instance is running" "$LOG" 2>/dev/null; then
             die "the project is open in the Unity editor; close it and try again"
+        fi
+        if [ "$status" -eq 198 ] || grep -qiE "No valid Unity Editor license|License is not active|licen[cs]e.*(not found|invalid|expired)" "$LOG" 2>/dev/null; then
+            die "Unity has no active licence: sign in to Unity Hub and activate a licence (Hub > Preferences > Licenses), then try again"
+        fi
+        if grep -qiE "Android SDK not found|Unable to (find|locate) Android SDK|Android NDK not found|JDK not found|Java Development Kit .*not found" "$LOG" 2>/dev/null; then
+            die "Unity found no Android SDK, NDK or JDK: install the Android Build Support module with its OpenJDK and Android SDK & NDK Tools in Unity Hub, or set them in Edit > Preferences > External Tools (see README, Requirements)"
         fi
         grep -E "^BuildCli: |error CS[0-9]+|Error building Player" "$LOG" 2>/dev/null | tail -n 20 >&2 || true
         die "build failed (exit $status), see $LOG"
@@ -101,7 +127,17 @@ if [ "$INSTALL" -eq 1 ]; then
     [ -n "$SERIAL" ] && ADB+=(-s "$SERIAL")
     "${ADB[@]}" get-state >/dev/null 2>&1 || die "no device connected (or several: choose one with -s <serial>)"
     echo "build-android: installing on $("${ADB[@]}" get-serialno)"
-    "${ADB[@]}" install -r "$APK"
+    set +e
+    out="$("${ADB[@]}" install -r "$APK" 2>&1)"
+    status=$?
+    set -e
+    echo "$out"
+    if [ "$status" -ne 0 ] || echo "$out" | grep -q "Failure"; then
+        if echo "$out" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE"; then
+            die "the device has the app signed with another key (built on another computer): uninstall it first with '${ADB[*]} uninstall $PACKAGE' (this removes its data, including the content in its data folder), then run again"
+        fi
+        die "adb install failed"
+    fi
     if [ "$RUN" -eq 1 ]; then
         "${ADB[@]}" shell am start -S -n "$PACKAGE/$ACTIVITY"
     fi

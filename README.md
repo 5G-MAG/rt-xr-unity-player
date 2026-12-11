@@ -96,6 +96,17 @@ installs the package if necessary. Google maintains a
 Spatial audio needs an audio spatializer SDK, which is not part of this repository and must be installed in the Unity project. The project settings select [Steam Audio](https://github.com/ValveSoftware/steam-audio/releases). Without an SDK, audio plays but is not spatialised.
 See the [audio spatializer documentation](./docs/audio-spatializer.md) for the installation steps.
 
+### Requirements for an Android build
+
+- Unity 6000.3.23f1 installed through Unity Hub with the *Android Build Support* module and its two sub-modules, *OpenJDK* and
+  *Android SDK & NDK Tools*. Without them the build stops with "Android SDK not found"; an SDK, NDK and JDK installed elsewhere
+  can be set in *Edit > Preferences > External Tools*.
+- An active Unity licence (Unity Hub, *Preferences > Licenses*). Batch-mode builds fail without one.
+- The native libraries of [rt-xr-maf-native](https://github.com/5G-MAG/rt-xr-maf-native), built for Android and installed into
+  `Packages/rt.xr.maf` as its README describes (they are not in this repository).
+- The Steam Audio SDK for spatial audio (see above).
+- `adb` on the PATH to install the app and push content.
+
 ### Compiling
 
 **Android handheld devices**
@@ -138,7 +149,10 @@ tools/build-android.sh --no-build --run -s <serial>   # install and start the ex
 
 Other options: `--dev` for a development build, `--output <apk>` for another path. The script finds the Unity version named in
 `ProjectSettings/ProjectVersion.txt` in the Unity Hub folder (macOS or Linux); set `UNITY` to use another editor executable. The
-Unity log is written to `Build/build-android.log`. `--quest` builds the Meta Quest 3 app instead
+Unity log is written to `Build/build-android.log`. A build leaves the tracked files as they were; if one is changed all the
+same, the script lists it and keeps it, so check it before committing. An app built on another computer is signed with another key: Android
+refuses to update it (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), so uninstall it first with
+`adb uninstall com.fivegmag.rtxrplayer`, which also deletes its data folder and the content in it. `--quest` builds the Meta Quest 3 app instead
 (`Build/quest/rt-xr-unity-player-quest.apk`): the same scene with the OpenXR loader, set for that build only (see [DEVICES.md](DEVICES.md)).
 
 ## Running
@@ -148,27 +162,28 @@ Unity log is written to `Build/build-android.log`. `--quest` builds the Meta Que
 This assumes adb is installed on the machine and an Android phone is connected, with *developer
 mode* enabled.
 
-Clone the `rt-xr-content` repository:
+Install the app first (see above) and start it once: Android creates its data folder
+(`/storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files`) when the app starts.
+
+Clone the `rt-xr-content` repository and set up its helper script
+([scripts.md](https://github.com/5G-MAG/rt-xr-content/blob/main/scripts.md)):
 ```
 git clone https://github.com/5G-MAG/rt-xr-content.git
-```
-
-Push glTF content to the phone:
-```
 cd rt-xr-content
-adb push ./awards /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/awards
+python3 -m venv .venv
+source .venv/bin/activate
+pip install click
 ```
 
-Create a file named *'Paths'* that lists the glTF documents the player shows, one per line. For
-awards.gltf:
+Push glTF content to the phone, then write and push the *'Paths'* file that lists the glTF documents the player shows:
 ```
-/storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/awards/awards.gltf
+./rtxrcontent.py push awards
+./rtxrcontent.py config awards
 ```
 
-Upload the *'Paths'* file to the Android device:
-```
-adb push ./Paths /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files/Paths
-```
+`push` sends each folder as one archive and unpacks it on the phone. A plain `adb push ./awards <data folder>/awards` fails on
+some phones (`secure_mkdirs failed`) because adb cannot create the sub-folders of the folder inside the app's data folder.
+List several folders to push several (`./rtxrcontent.py push awards ar-video-plane furnitures`); `config` without folder names lists the scenes of every content folder.
 
 [docs/player-configuration.md](docs/player-configuration.md) describes the `Paths` file in more detail (relative paths, HTTP
 sources, its location in the editor). [docs/testing.md](docs/testing.md) describes test runs driven over adb.

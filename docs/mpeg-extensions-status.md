@@ -64,7 +64,7 @@ The **Usage** column copies the specification: M is mandatory, O is optional, CM
 
 Clause 5.2.1 · 🟡 Partial · JSON write: stub
 
-Local files, HTTP, HLS and DASH sources play through the MAF media pipeline.
+Local files, HTTP, HLS and DASH sources play through the MAF media pipeline. DASH needs FFmpeg built with libxml2 (the default of rt-common-shared avcodec-build with `LIBXML2_SRC_DIR`, see [Packages/rt.xr.maf/README.md](../Packages/rt.xr.maf/README.md)).
 
 **Table 3: top-level object**
 
