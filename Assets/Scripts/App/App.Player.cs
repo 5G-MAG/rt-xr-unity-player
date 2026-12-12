@@ -337,9 +337,19 @@ namespace rt.xr.unity.app
         {
             var e = m_current;
             if (e == null) return;
-            bool flat = !m_viewer.ARCameraEnabled;
+            bool flat = RestartAsPreview(m_viewer.PreviewWithoutAR);
             LeavePlayer();
             OpenScene(e, flat);
+        }
+
+        /// <summary>
+        /// A scene restarts in the mode it was opened in. It must not be taken from the AR camera: a headset has no AR camera,
+        /// yet its scenes are not previews, and a restart that opened them as previews put the anchors on the AR path (no XR
+        /// origin, no plane permission) instead of the tracking space.
+        /// </summary>
+        public static bool RestartAsPreview(bool openedAsPreview)
+        {
+            return openedAsPreview;
         }
 
         // Play starts every clip of the scene together (Animation.Play() would start only the default clip of each Animation

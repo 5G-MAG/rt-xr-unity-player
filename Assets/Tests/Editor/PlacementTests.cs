@@ -120,4 +120,21 @@ namespace rt.xr.unity.tests
             Assert.AreEqual(App.XrSceneDistance, App.XrFloorPoint(Vector3.zero, Vector3.down, 0f).z, 0.0001f);
         }
     }
+
+    // Restart on the scene panel reopens the scene in the mode it was opened in
+    public class RestartModeTests
+    {
+        [Test]
+        public void SceneOpenedOnAHeadsetRestartsOnTheHeadset()
+        {
+            // a headset has no AR camera, but its scenes are not previews: Restart reopened them as flat previews
+            Assert.IsFalse(App.RestartAsPreview(openedAsPreview: false));
+        }
+
+        [Test]
+        public void PreviewRestartsAsPreview()
+        {
+            Assert.IsTrue(App.RestartAsPreview(openedAsPreview: true));
+        }
+    }
 }
