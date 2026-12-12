@@ -117,6 +117,11 @@ two raised and turned above those, one at head height where you stood when the s
 small cube on each controller that shrinks and pulses while you squeeze. `QuestRig: device=…` confirms the headset session;
 `TrackableFloor: headset, …` that the floor resolved against the tracking space.
 
+Squeeze is the **grip button** (the side button under the middle finger, not the index-finger trigger). Controllers must be held:
+with bare hands the log shows `LeftHand=none RightHand=none` and nothing responds (hand tracking is not enabled). The scene also has a
+video screen on the stage: **A** on the right controller plays it, **B** pauses it, and A again continues it. Each press logs
+`XRTEST fired … Then: Media.`; a squeeze logs `XRTEST fired … Then: Transform, Set Haptic.` and its release `Then: Transform.`
+
 `QuestRig: passthrough on` confirms passthrough. Each press on the panel logs `XrPanel: click Btn_<label>`; a trigger press
 that hits no button logs `XrPanel: trigger <hand>, on the panel=<true|false>, no button`.
 
