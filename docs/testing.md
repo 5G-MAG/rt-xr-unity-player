@@ -118,6 +118,13 @@ two raised and turned above those, one at head height where you stood when the s
 small cube on each controller that shrinks and pulses while you squeeze. `QuestRig: device=…` confirms the headset session;
 `TrackableFloor: headset, …` that the floor resolved against the tracking space.
 
+Choosing the spot with a controller (scenes with a floor or a horizontal plane anchor, for example `ar-video-plane/ar-video-plane-floor.gltf`,
+`awards/awards_floor_anchoring.gltf`, `awards/awards_plane_anchoring.gltf`): press **Place** on the scene panel and point a controller at the
+floor. The ray ends in a dot on the floor. The trigger puts the scene there, facing you, with a blue circle on the spot; the trigger on the circle
+fixes the scene, the trigger elsewhere moves it. **Lock in place** also fixes it and **Unlock** frees it again. While you place, the right stick
+turns the scene (left and right) and resizes it (up and down), and **Reset size** gives the authored size back. A placed scene stays where it was
+put when you walk or turn with the sticks. Without a floor or plane anchor the panel has no Place button.
+
 `QuestRig: passthrough on` confirms passthrough. Each press on the panel logs `XrPanel: click Btn_<label>`; a trigger press
 that hits no button logs `XrPanel: trigger <hand>, on the panel=<true|false>, no button`.
 

@@ -1008,6 +1008,7 @@ namespace rt.xr.unity.app
             if (m_reticle != null) m_reticle.SetActive(false);
             var label = m_arLockBtn != null ? m_arLockBtn.GetComponentInChildren<Text>() : null;
             if (label != null) label.text = "Unlock";
+            if (m_xr) { XrSceneFixed(); return; }
             Toast("Scene fixed here. Press Unlock to move it.", 3f);
         }
 

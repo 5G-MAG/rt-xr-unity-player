@@ -48,6 +48,9 @@ namespace rt.xr.unity.app
         private float m_xpMessageUntil;
         private Button m_xpHovered;
         private XRNode m_xpHand = XRNode.RightHand;
+        // placing the scene with a controller: the ray picks a spot on the floor, as a tap does on a phone
+        private bool m_xrPlacing;
+        private Text m_xpPlaceText, m_xpLockText;
 
         private void EnterXr()
         {
@@ -268,6 +271,19 @@ namespace rt.xr.unity.app
             XpButton(sceneRow, "refresh", "Restart", RestartScene, 210);
             XpButton(sceneRow, "back", "Scenes", () => LeavePlayer(), 210);
 
+            // a scene with floor or plane anchors can be put where the viewer points, as on a phone
+            m_xrPlacing = false; m_xpPlaceText = m_xpLockText = null;
+            m_userScale = 1f; m_userYaw = 0f;
+            if (GLTFast.AnchorPlacement.HasPlaceable)
+            {
+                var placeRow = Ui.R("Placement", m_xpPlayer);
+                Ui.HBox(placeRow, 14, 0, TextAnchor.MiddleLeft);
+                Ui.Size(placeRow.gameObject, -1, 80);
+                XpButton(placeRow, "pin", "Place", XrTogglePlacing, 190, t => m_xpPlaceText = t);
+                XpButton(placeRow, "anchor", "Lock in place", XrToggleLock, 290, t => m_xpLockText = t);
+                XpButton(placeRow, "reset", "Reset size", ResetArTransform, 250);
+            }
+
             var hint = Ui.Label(m_xpPlayer, "X on the left controller shows or hides this panel.", 22, Ui.Regular, Ui.Dim, TextAnchor.MiddleLeft, true);
             Ui.Size(hint.gameObject, -1, 40);
             XpUpdatePlayerLabels();
@@ -301,6 +317,11 @@ namespace rt.xr.unity.app
 
         private void RecentreXrScene()
         {
+            if (GLTFast.AnchorPlacement.Locked)
+            {
+                XpMessage("The scene is fixed. Press Unlock to move it.", Ui.Warn, 3f);
+                return;
+            }
             if (m_viewer.SceneUsesAnchors && !m_viewer.PreviewWithoutAR) PlaceAnchoredSceneForXr();
             else PlaceSceneForXr();
             XpMessage("Scene placed in front of you", Ui.Dim, 1.5f);
@@ -488,8 +509,11 @@ namespace rt.xr.unity.app
             bool x = XrButton(XRNode.LeftHand, CommonUsages.primaryButton);
             if (x && !m_xrXWas) SetXrVisible(!m_xrVisible);
             m_xrXWas = x;
-            if (!m_xrVisible) return;
-            FollowXrPanel(false);
+            // the scene was closed, or has nothing to place: the placing ends
+            if (m_xrPlacing && !(inPlayer && GLTFast.AnchorPlacement.HasPlaceable)) XrStopPlacing();
+            // with the panel hidden the controller still points while a scene is being placed
+            if (!m_xrVisible && !m_xrPlacing) return;
+            if (m_xrVisible) FollowXrPanel(false);
 
             // the hand whose trigger was pressed last points; the right one to begin with
             bool leftTrig = XrButton(XRNode.LeftHand, CommonUsages.triggerButton), rightTrig = XrButton(XRNode.RightHand, CommonUsages.triggerButton);
@@ -516,7 +540,7 @@ namespace rt.xr.unity.app
             m_xrRay.SetPosition(0, origin);
             Button best = null;
             bool onPanel = false;
-            if (plane.Raycast(new Ray(origin, dir), out enter) && enter < 4f)
+            if (m_xrVisible && plane.Raycast(new Ray(origin, dir), out enter) && enter < 4f)
             {
                 Vector3 p = origin + dir * enter;
                 Vector3 l = panel.InverseTransformPoint(p);
@@ -535,7 +559,24 @@ namespace rt.xr.unity.app
                     }
                 }
             }
-            if (!onPanel)
+            // placing: the ray ends on the floor where the scene would go
+            Vector3 floorPoint = Vector3.zero;
+            bool onFloor = m_xrPlacing && !onPanel && !GLTFast.AnchorPlacement.Locked && XrFloorHit(origin, dir, rig.position.y, out floorPoint);
+            if (m_xrPlacing)
+            {
+                QuestRig.SuppressTurn = true;
+                Vector2 stick;
+                if (!GLTFast.AnchorPlacement.Locked && XrStick(XRNode.RightHand, out stick) && XrSceneStep(stick, Time.unscaledDeltaTime, ref m_userScale, ref m_userYaw))
+                    GLTFast.AnchorPlacement.SetUserTransform(m_userScale, m_userYaw);
+            }
+            m_xrDot.localScale = Vector3.one * (onFloor ? 0.03f : 0.008f);
+            if (onFloor)
+            {
+                m_xrRay.SetPosition(1, floorPoint);
+                m_xrDot.gameObject.SetActive(true);
+                m_xrDot.position = floorPoint + Vector3.up * 0.01f;
+            }
+            else if (!onPanel)
             {
                 m_xrRay.SetPosition(1, origin + dir * 0.6f);
                 m_xrDot.gameObject.SetActive(false);
@@ -551,9 +592,118 @@ namespace rt.xr.unity.app
                     XrPulse(m_xpHand, 0.35f, 0.03f);
                     best.onClick.Invoke();
                 }
+                else if (onFloor) XrPlaceAt(floorPoint);
                 else Debug.Log("XrPanel: trigger " + m_xpHand + ", on the panel=" + onPanel + ", no button");
             }
             m_xrTrigWas = trig;
+        }
+
+        // ------------------------------------------------------------------ placing with a controller
+
+        /// <summary>The longest distance, in metres, at which the ray of a controller is taken to meet the floor.</summary>
+        public const float XrPlaceRange = 8f;
+        /// <summary>Turn, in degrees a second, and size, in doublings a second (about), of the scene at full tilt of the stick.</summary>
+        public const float XrTurnSpeed = 90f, XrSizeSpeed = 0.7f;
+        private const float XrStickDeadZone = 0.3f;
+
+        /// <summary>
+        /// Where a pointing ray meets the floor, the horizontal plane at <paramref name="floorHeight"/>. False when the ray points
+        /// level or up, or meets the floor farther than <see cref="XrPlaceRange"/>.
+        /// </summary>
+        public static bool XrFloorHit(Vector3 origin, Vector3 direction, float floorHeight, out Vector3 point)
+        {
+            point = Vector3.zero;
+            direction = direction.normalized;
+            if (direction.y > -0.01f) return false;
+            float distance = (floorHeight - origin.y) / direction.y;
+            if (distance <= 0f || distance > XrPlaceRange) return false;
+            point = origin + direction * distance;
+            return true;
+        }
+
+        /// <summary>
+        /// The size and the turn of a scene after the stick has been held for <paramref name="seconds"/>: right and left turn it
+        /// (clockwise seen from above to the right), up and down make it larger and smaller. True when the stick changed anything.
+        /// </summary>
+        public static bool XrSceneStep(Vector2 stick, float seconds, ref float scale, ref float yawDegrees)
+        {
+            bool changed = false;
+            if (Mathf.Abs(stick.x) > XrStickDeadZone)
+            {
+                yawDegrees = Mathf.Repeat(yawDegrees + stick.x * XrTurnSpeed * seconds + 180f, 360f) - 180f;
+                changed = true;
+            }
+            if (Mathf.Abs(stick.y) > XrStickDeadZone)
+            {
+                scale = Mathf.Clamp(scale * Mathf.Exp(stick.y * XrSizeSpeed * seconds), 0.05f, 20f);
+                changed = true;
+            }
+            return changed;
+        }
+
+        private static bool XrStick(XRNode node, out Vector2 value)
+        {
+            value = Vector2.zero;
+            var d = InputDevices.GetDeviceAtXRNode(node);
+            return d.isValid && d.TryGetFeatureValue(CommonUsages.primary2DAxis, out value);
+        }
+
+        private void XrTogglePlacing()
+        {
+            if (m_xrPlacing) { XrStopPlacing(); XpMessage("", Ui.Dim, 0.1f); return; }
+            if (GLTFast.AnchorPlacement.Locked) { XpMessage("The scene is fixed. Press Unlock to move it.", Ui.Warn, 3f); return; }
+            m_xrPlacing = true;
+            XpUpdatePlaceLabels();
+            XpMessage("Point at the floor, trigger to place. Right stick: turn and size.", Ui.Dim, 0f);
+        }
+
+        private void XrStopPlacing()
+        {
+            m_xrPlacing = false;
+            HideReticle();
+            XpUpdatePlaceLabels();
+            // with the panel hidden nothing else points: the ray goes away
+            if (!m_xrVisible && m_xrRay != null) { m_xrRay.enabled = false; m_xrDot.gameObject.SetActive(false); }
+        }
+
+        // The trigger on the floor: the scene goes there (provisionally, with the blue circle on the spot); the trigger on the circle
+        // fixes it, elsewhere moves it.
+        private void XrPlaceAt(Vector3 point)
+        {
+            if (ConfirmOnReticle(point)) { XrPulse(m_xpHand, 0.6f, 0.06f); return; }
+            if (GLTFast.AnchorPlacement.TryPlacePose(new Pose(point, Quaternion.identity), false, true))
+            {
+                ShowReticle(point, Vector3.up);
+                XrPulse(m_xpHand, 0.35f, 0.03f);
+                XpMessage("Trigger on the circle fixes the scene, elsewhere moves it.", Ui.Dim, 0f);
+            }
+            else XpMessage("The scene could not be placed there.", Ui.Warn, 3f);
+        }
+
+        private void XrToggleLock()
+        {
+            bool fix = !GLTFast.AnchorPlacement.Locked;
+            if (fix) FixScene();
+            else
+            {
+                GLTFast.AnchorPlacement.Locked = false;
+                XpUpdatePlaceLabels();
+                XpMessage("Unlocked. Press Place to choose a spot.", Ui.Dim, 3f);
+            }
+        }
+
+        // the scene stays where it is: the placing ends
+        private void XrSceneFixed()
+        {
+            m_xrPlacing = false;
+            XpUpdatePlaceLabels();
+            XpMessage("Fixed here. Press Unlock to move it.", Ui.Dim, 3f);
+        }
+
+        private void XpUpdatePlaceLabels()
+        {
+            if (m_xpPlaceText != null) m_xpPlaceText.text = m_xrPlacing ? "Done" : "Place";
+            if (m_xpLockText != null) m_xpLockText.text = GLTFast.AnchorPlacement.Locked ? "Unlock" : "Lock in place";
         }
 
         private void XpHover(Button b)
