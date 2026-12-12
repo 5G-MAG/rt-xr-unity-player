@@ -686,7 +686,7 @@ namespace rt.xr.unity.app
                 kv.Value.text = s;
                 kv.Value.color = mp.Error ? Ui.Bad : Ui.Dim;
                 if (m_playLabel != null) m_playLabel.text = AnyMediaPlaying() && m_mediaPlaying.Keys.Any(p => p != null && p.Started && !m_mediaStopped.Contains(p)) ? "Pause" : "Play";
-                if (advancing && Time.unscaledTime - m_userToggleAt > 2.5f && m_mediaPlaying.ContainsKey(mp) && !m_mediaPlaying[mp]) m_mediaPlaying[mp] = true;
+                if (m_mediaPlaying.ContainsKey(mp)) m_mediaPlaying[mp] = PlayingWhenAdvancing(m_mediaPlaying[mp], advancing, m_mediaStopped.Contains(mp), Time.unscaledTime - m_userToggleAt);
                 // the button shows Pause while the media plays (also when it started by itself: autoplay), Play otherwise
                 bool showPause = ShowsPause(mp.Started, m_mediaStopped.Contains(mp), m_mediaPlaying.ContainsKey(mp) && m_mediaPlaying[mp]);
                 Image icon;
@@ -821,6 +821,16 @@ namespace rt.xr.unity.app
         public static bool ShowsPause(bool started, bool stopped, bool playing)
         {
             return started && !stopped && playing;
+        }
+
+        /// <summary>
+        /// Whether a media counts as playing after a poll. One that was paused counts as playing again when its clock advances on its
+        /// own (it started by itself), but not within a moment of a press of the user, and never once it has been stopped: the clock
+        /// still moved a moment before the stop, which flipped the button back to Pause.
+        /// </summary>
+        public static bool PlayingWhenAdvancing(bool playing, bool advancing, bool stopped, float secondsSinceUserToggle)
+        {
+            return playing || (advancing && !stopped && secondsSinceUserToggle > 2.5f);
         }
 
         /// <summary>The volume once the content of an AR scene is shown: silent only when the user muted it.</summary>

@@ -291,7 +291,8 @@ namespace rt.xr.unity.app
             if (m_xpMediaText != null && m_mediaAll.Count > 0)
             {
                 var first = m_mediaAll[0];
-                bool playing = first != null && m_mediaPlaying.ContainsKey(first) && m_mediaPlaying[first];
+                // as on the phone: Pause only while the media plays, not once it has been stopped
+                bool playing = first != null && ShowsPause(first.Started, m_mediaStopped.Contains(first), m_mediaPlaying.ContainsKey(first) && m_mediaPlaying[first]);
                 m_xpMediaText.text = playing ? "Pause" : "Play";
                 if (m_xpMediaIcon != null) m_xpMediaIcon.sprite = Ui.Icon(playing ? "pause" : "play");
             }
