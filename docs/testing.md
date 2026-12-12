@@ -112,7 +112,8 @@ adb shell am start -S -n com.fivegmag.rtxrplayer/com.unity3d.player.UnityPlayerA
 adb logcat -d -s Unity | grep -E "XRTEST|QuestRig|TrackableFloor|MPEG_anchor|MPEG_media|Haptic|TRIGGER_USER_INPUT"
 ```
 
-What to see: one cube on the floor at the origin of the tracking space, two on the floor 2 m ahead of it to the left and right,
+What to see (the floor frame of the scene is put on the floor 1.6 m in front of you, its content facing you, when the scene opens and
+again on Recentre): one cube on the floor at the origin of that frame, two on the floor 2 m ahead of it to the left and right,
 two raised and turned above those, one at head height where you stood when the scene opened, one that stays 2 m in front of your eyes, and a
 small cube on each controller that shrinks and pulses while you squeeze. `QuestRig: device=…` confirms the headset session;
 `TrackableFloor: headset, …` that the floor resolved against the tracking space.

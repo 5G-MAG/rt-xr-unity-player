@@ -84,4 +84,40 @@ namespace rt.xr.unity.tests
             finally { Object.DestroyImmediate(host); }
         }
     }
+
+    // The spot where the floor of the anchors of a scene is placed on a headset: in front of the viewer, on the floor
+    public class XrFloorPointTests
+    {
+        [Test]
+        public void SpotIsInFrontOfTheViewerOnTheFloor()
+        {
+            var spot = App.XrFloorPoint(new Vector3(0f, 1.6f, 0f), Vector3.forward, 0f);
+            Assert.AreEqual(new Vector3(0f, 0f, App.XrSceneDistance), spot);
+        }
+
+        [Test]
+        public void SpotFollowsWhereTheViewerStandsAndLooks()
+        {
+            // seen on a Meta Quest 3: the viewer at (-0.97, 0.98, 0.67) looking towards -Z, a little down
+            var spot = App.XrFloorPoint(new Vector3(-0.97f, 0.98f, 0.67f), new Vector3(0f, -0.2f, -1f), 0f);
+            Assert.AreEqual(-0.97f, spot.x, 0.0001f);
+            Assert.AreEqual(0f, spot.y);
+            Assert.AreEqual(0.67f - App.XrSceneDistance, spot.z, 0.0001f);
+        }
+
+        [Test]
+        public void SpotIsOnTheFloorOfTheTrackingSpace()
+        {
+            var spot = App.XrFloorPoint(new Vector3(1f, 2.1f, 1f), new Vector3(1f, 0f, 0f), 0.3f);
+            Assert.AreEqual(0.3f, spot.y);
+            Assert.AreEqual(1f + App.XrSceneDistance, spot.x, 0.0001f);
+        }
+
+        [Test]
+        public void LookingStraightUpOrDownPlacesTheSpotAhead()
+        {
+            Assert.AreEqual(App.XrSceneDistance, App.XrFloorPoint(Vector3.zero, Vector3.up, 0f).z, 0.0001f);
+            Assert.AreEqual(App.XrSceneDistance, App.XrFloorPoint(Vector3.zero, Vector3.down, 0f).z, 0.0001f);
+        }
+    }
 }

@@ -360,7 +360,7 @@ What works depends on the trackable type (see [Trackable types](#trackable-types
 
 | Trackable (Table 30) | Status | Notes |
 |---|---|---|
-| `TRACKABLE_FLOOR` | ✅ | Tap to place, resize, fix, unlock and rescan. On a Meta Quest this is the floor of the tracking space (OpenXR stage), not a detected plane. |
+| `TRACKABLE_FLOOR` | ✅ | Tap to place, resize, fix, unlock and rescan. On a Meta Quest this is a frame on the floor of the tracking space, not a detected plane: the app puts it 1.6 m in front of you, the content facing you, when the scene opens and on Recentre. |
 | `TRACKABLE_VIEWER` | ✅ | The content is locked to the head. |
 | `TRACKABLE_CONTROLLER` | 🟡 | Uses the grip pose of the left or right controller through UnityEngine.XR. Aim and palm use the grip pose too. Meta Quest only, since a phone has no controller. |
 | `TRACKABLE_PLANE` | 🟡 | `geometricConstraint` picks a horizontal or vertical surface. |

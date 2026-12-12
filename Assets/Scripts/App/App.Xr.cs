@@ -413,6 +413,20 @@ namespace rt.xr.unity.app
             }
         }
 
+        /// <summary>The distance in front of the viewer at which a scene, or the floor of its anchors, is put.</summary>
+        public const float XrSceneDistance = 1.6f;
+
+        /// <summary>
+        /// The spot on the floor, <see cref="XrSceneDistance"/> in front of the viewer along the direction the viewer faces
+        /// (flattened to the floor), where the floor of the anchors of a scene is placed.
+        /// </summary>
+        public static Vector3 XrFloorPoint(Vector3 headPosition, Vector3 headForward, float floorHeight)
+        {
+            Vector3 flat = Vector3.ProjectOnPlane(headForward, Vector3.up);
+            flat = flat.sqrMagnitude < 1e-6f ? Vector3.forward : flat.normalized;
+            return new Vector3(headPosition.x, floorHeight, headPosition.z) + flat * XrSceneDistance;
+        }
+
         // A scene with MPEG_anchor keeps its own layout: the anchored nodes are attached to the floor of the tracking space, the
         // viewer and the controllers. The nodes without an anchor are relative to the scene origin, which is put where the
         // viewer stands, at head height, with its -Z where the head faces, as the LOCAL space of OpenXR (see
@@ -425,6 +439,9 @@ namespace rt.xr.unity.app
             Vector3 flat = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
             if (flat == Vector3.zero) flat = Vector3.forward;
             m_viewer.transform.SetPositionAndRotation(head.position, Quaternion.LookRotation(flat, Vector3.up) * ARUtilities.GltfViewTurn);
+            // the floor of TRACKABLE_FLOOR anchors is placed as a floor is on a phone, at a spot in front of the viewer (it turns to
+            // face the viewer there), not left at the origin of the tracking space, where the viewer may stand behind the content
+            GLTFast.AnchorPlacement.TryPlacePose(new Pose(XrFloorPoint(head.position, head.forward, rig.Rig.position.y), Quaternion.identity), false, true);
         }
 
         // ------------------------------------------------------------------ every frame
