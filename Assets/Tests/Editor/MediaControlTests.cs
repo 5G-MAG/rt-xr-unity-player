@@ -10,6 +10,7 @@
 
 // EditMode tests of the media controls of the player.
 
+using GLTFast.Schema;
 using NUnit.Framework;
 using rt.xr.unity.app;
 
@@ -51,6 +52,75 @@ namespace rt.xr.unity.tests
         public void ShownContentStaysMutedWhenTheUserMutedIt()
         {
             Assert.AreEqual(0f, App.VolumeWhenShown(muted: true));
+        }
+
+        // ACTION_MEDIA (ISO/IEC 23090-14:2024, Table 40) on the media players
+
+        static readonly MediaControlBridge.Step[] None = new MediaControlBridge.Step[0];
+
+        [Test]
+        public void PlayStartsMediaThatIsNotPlaying()
+        {
+            CollectionAssert.AreEqual(new[] { MediaControlBridge.Step.Play },
+                MediaControlBridge.Plan(MediaControl.MEDIA_PLAY, playing: false, paused: false, finished: false));
+        }
+
+        [Test]
+        public void PlayContinuesPausedMediaWithoutStartingThePipelineAgain()
+        {
+            CollectionAssert.AreEqual(new[] { MediaControlBridge.Step.Resume },
+                MediaControlBridge.Plan(MediaControl.MEDIA_PLAY, playing: true, paused: true, finished: false));
+        }
+
+        [Test]
+        public void PlayOnMediaThatIsPlayingDoesNothing()
+        {
+            CollectionAssert.AreEqual(None,
+                MediaControlBridge.Plan(MediaControl.MEDIA_PLAY, playing: true, paused: false, finished: false));
+        }
+
+        [Test]
+        public void PlayStartsMediaThatPlayedToItsEnd()
+        {
+            CollectionAssert.AreEqual(new[] { MediaControlBridge.Step.Play },
+                MediaControlBridge.Plan(MediaControl.MEDIA_PLAY, playing: true, paused: false, finished: true));
+        }
+
+        [Test]
+        public void PlayAfterPauseAndStopResumesThenStarts()
+        {
+            CollectionAssert.AreEqual(new[] { MediaControlBridge.Step.Resume, MediaControlBridge.Step.Play },
+                MediaControlBridge.Plan(MediaControl.MEDIA_PLAY, playing: false, paused: true, finished: false));
+        }
+
+        [Test]
+        public void PauseResumeAndStopMapToThePlayer()
+        {
+            CollectionAssert.AreEqual(new[] { MediaControlBridge.Step.Pause },
+                MediaControlBridge.Plan(MediaControl.MEDIA_PAUSE, playing: true, paused: false, finished: false));
+            CollectionAssert.AreEqual(new[] { MediaControlBridge.Step.Resume },
+                MediaControlBridge.Plan(MediaControl.MEDIA_RESUME, playing: true, paused: true, finished: false));
+            CollectionAssert.AreEqual(new[] { MediaControlBridge.Step.Resume, MediaControlBridge.Step.Stop },
+                MediaControlBridge.Plan(MediaControl.MEDIA_STOP, playing: true, paused: true, finished: false));
+        }
+
+        [Test]
+        public void PlayPauseWithNoStartingBetweenKeepsOneStart()
+        {
+            // the A and B buttons of hello_xr: play, pause, play, pause, play. The pipeline is started once.
+            bool playing = false, paused = false;
+            int starts = 0;
+            foreach (var control in new[] { MediaControl.MEDIA_PLAY, MediaControl.MEDIA_PAUSE, MediaControl.MEDIA_PLAY, MediaControl.MEDIA_PAUSE, MediaControl.MEDIA_PLAY })
+            {
+                foreach (var step in MediaControlBridge.Plan(control, playing, paused, finished: false))
+                {
+                    if (step == MediaControlBridge.Step.Play) { starts++; playing = true; }
+                    else if (step == MediaControlBridge.Step.Pause) paused = true;
+                    else if (step == MediaControlBridge.Step.Resume) paused = false;
+                }
+            }
+            Assert.AreEqual(1, starts);
+            Assert.IsFalse(paused);
         }
     }
 }

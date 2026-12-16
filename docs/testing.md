@@ -131,6 +131,10 @@ two raised and turned above those, one at head height where you stood when the s
 small cube on each controller that shrinks and pulses while you squeeze. `QuestRig: device=…` confirms the headset session;
 `TrackableFloor: headset, …` that the floor resolved against the tracking space.
 
+Squeeze is the **grip button** (the side button under the middle finger, not the index-finger trigger). The scene also has a
+video screen on the stage: **A** on the right controller plays it, **B** pauses it, and A again continues it. Each press logs
+`XRTEST fired … Then: Media.`; a squeeze logs `XRTEST fired … Then: Transform, Set Haptic.` and its release `Then: Transform.`
+
 Choosing the spot with a controller (scenes with a floor or a horizontal plane anchor, for example `ar-video-plane/ar-video-plane-floor.gltf`,
 `awards/awards_floor_anchoring.gltf`, `awards/awards_plane_anchoring.gltf`): press **Place** on the scene panel and point a controller at the
 floor. The ray ends in a dot on the floor. The trigger puts the scene there, facing you, with a blue circle on the spot; the trigger on the circle
