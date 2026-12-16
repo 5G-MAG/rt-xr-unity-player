@@ -30,29 +30,29 @@ The **Usage** column copies the specification: M is mandatory, O is optional, CM
 
 | Extension | Clause | Status | JSON write | Reference content (rt-xr-content) |
 |---|---|---|---|---|
-| [`MPEG_media`](#mpeg_media) | 5.2.1 | 🟡 Partial | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
-| [`MPEG_accessor_timed`](#mpeg_accessor_timed) | 5.2.2 | 🟡 Partial | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
-| [`MPEG_buffer_circular`](#mpeg_buffer_circular) | 5.2.3 | ✅ Full | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
+| [`MPEG_media`](#mpeg_media) | 5.2.1 | 🟡 Partial | stub | TV, animation_timing, ar-video-plane, geometry, gravity, lights_punctual, studio_apartment, video |
+| [`MPEG_accessor_timed`](#mpeg_accessor_timed) | 5.2.2 | 🟡 Partial | stub | TV, animation_timing, ar-video-plane, geometry, gravity, lights_punctual, studio_apartment, video |
+| [`MPEG_buffer_circular`](#mpeg_buffer_circular) | 5.2.3 | ✅ Full | stub | TV, animation_timing, ar-video-plane, geometry, gravity, lights_punctual, studio_apartment, video |
 | [`MPEG_scene_dynamic`](#mpeg_scene_dynamic) | 5.2.4 | 🟡 Partial | no | none |
 | [`MPEG_texture_video`](#mpeg_texture_video) | 5.3.1 | 🟡 Partial | stub | TV, ar-video-plane, studio_apartment, video |
 | [`MPEG_mesh_linking`](#mpeg_mesh_linking) | 5.3.2 | 🟡 Partial | no | none |
 | [`MPEG_audio_spatial`](#mpeg_audio_spatial) | 5.4.1 | 🟡 Partial | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
-| [`MPEG_viewport_recommended`](#mpeg_viewport_recommended) | 5.5.1 | ✅ Full | no | none |
-| [`MPEG_animation_timing`](#mpeg_animation_timing) | 5.5.2 | ✅ Full | no | none |
+| [`MPEG_viewport_recommended`](#mpeg_viewport_recommended) | 5.5.1 | ✅ Full | no | viewport_recommended |
+| [`MPEG_animation_timing`](#mpeg_animation_timing) | 5.5.2 | 🟡 Partial | no | animation_timing |
 | [`MPEG_anchor`](#mpeg_anchor) | 8.1.1 | 🟡 Partial | partial | anchoring, ar-video-plane, awards, furnitures |
 | ↳ [`TRACKABLE_FLOOR`](#trackable-types) | 8.1.2.1.1 | ✅ Full | | anchoring, ar-video-plane, awards, furnitures, hello_xr |
 | ↳ [`TRACKABLE_VIEWER`](#trackable-types) | 8.1.2.1.2 | ✅ Full | | anchoring |
 | ↳ [`TRACKABLE_CONTROLLER`](#trackable-types) | 8.1.2.1.3 | 🟡 Partial | | anchoring, hello_xr |
 | ↳ [`TRACKABLE_PLANE`](#trackable-types) | 8.1.2.1.4 | 🟡 Partial | | anchoring, awards |
-| ↳ [`TRACKABLE_MARKER_2D`](#trackable-types) | 8.1.2.1.5 | ✅ Full | | none |
+| ↳ [`TRACKABLE_MARKER_2D`](#trackable-types) | 8.1.2.1.5 | ✅ Full | | anchoring |
 | ↳ [`TRACKABLE_MARKER_3D`](#trackable-types) | 8.1.2.1.6 | ❌ Missing | | none |
-| ↳ [`TRACKABLE_MARKER_GEO`](#trackable-types) | 8.1.2.1.7 | ✅ Full | | none |
+| ↳ [`TRACKABLE_MARKER_GEO`](#trackable-types) | 8.1.2.1.7 | ✅ Full | | anchoring |
 | ↳ [`TRACKABLE_APPLICATION`](#trackable-types) | 8.1.2.1.8 | ❌ Missing | | anchoring |
 | [`MPEG_scene_interactivity`](#mpeg_scene_interactivity) | 8.2 | 🟡 Partial | partial | anchoring, furnitures, geometry, gravity |
 | [`MPEG_node_interactivity`](#mpeg_node_interactivity) | 8.2 | 🟡 Partial | partial | geometry, gravity |
 | [`MPEG_node_avatar`](#mpeg_node_avatar) | 8.3 | 🔵 Fallback | no | none |
 | [`MPEG_lights_texture_based`](#mpeg_lights_texture_based) | 8.4.2.1 | 🟡 Partial | no | none |
-| [`MPEG_lights_punctual`](#mpeg_lights_punctual) | 8.4.2.2 | ✅ Full | no | none |
+| [`MPEG_lights_punctual`](#mpeg_lights_punctual) | 8.4.2.2 | ✅ Full | no | lights_punctual |
 | [`MPEG_primitive_V3C`](#mpeg_primitive_v3c) | G.1 | 🔵 Fallback | no | none |
 | [`MPEG_sampler_YCbCr`](#mpeg_sampler_ycbcr) | G.2 | 🟡 Partial | no | TV |
 | [`MPEG_haptic`](#mpeg_haptic) | G.3.2 | 🟡 Partial | stub | hello_xr |
@@ -273,6 +273,8 @@ Clause 5.5.1 · ✅ Full · JSON write: no
 
 The parser also accepts a `viewports` array that is not part of Table 19.
 
+ISO/IEC 23090-14 defines no carriage for the timed accessors (5.5.1.3 NOTE). The values come from a timed metadata track with the `tacc` sample entry, a convention of rt-xr-maf-native, as for `MPEG_lights_punctual`.
+
 **Table 19: extension**
 
 | Property | Usage | Status | Notes |
@@ -287,9 +289,9 @@ The parser also accepts a `viewports` array that is not part of Table 19.
 
 ## `MPEG_animation_timing`
 
-Clause 5.5.2 · ✅ Full · JSON write: no
+Clause 5.5.2 · 🟡 Partial · JSON write: no
 
-Follows a `glat` track.
+Follows a `glat` track. `loop_relative` and channel weights are not applied as Table 26 and 7.6.3.3 describe ([#159](https://github.com/5G-MAG/rt-xr-unity-player/issues/159)).
 
 **Table 20: extension**
 
@@ -308,10 +310,10 @@ Follows a `glat` track.
 | 4 `restart` | ✅ | |
 | 5 `update` | ✅ | |
 | 6 `loop` | ✅ | |
-| 7 `loop_relative` | ✅ | The whole animation loops, because the syntax gives no start or end frame. |
+| 7 `loop_relative` | 🟡 | The whole animation loops, because the syntax gives no start or end frame. Each pass starts from the first pose again: the offset of the previous passes is not added (#159). |
 | 8..63 reserved | ✅ | Ignored with a warning. |
 
-Channel weights that differ between channels are applied as their mean to the whole animation.
+Channel weights that differ between channels are applied as their mean to the whole animation, as the weight of its AnimationState. That weight has no visible effect, because Unity does not blend a lone animation layer with the rest pose (#159).
 
 ---
 
@@ -577,6 +579,10 @@ An equirectangular specular image becomes the environment, with its intensity an
 Clause 8.4.2.2 · ✅ Full · JSON write: no
 
 Timed color, intensity and range are applied to the KHR lights of the scene.
+
+ISO/IEC 23090-14 defines no carriage for these accessors. The values come from a timed metadata track with the `tacc` sample entry, a convention of rt-xr-maf-native: a whole number of big-endian accessor elements per sample.
+
+Table 58 lists the members of one light directly in the extension. The JSON schema (A.16) wraps them in a `lights` array, which allows several lights, with `nature` as a string. The player reads both shapes.
 
 **Table 58: extension**
 
