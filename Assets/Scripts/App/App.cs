@@ -504,6 +504,12 @@ namespace rt.xr.unity.app
             var old = GameObject.Find("FillLight");
             if (old != null) Destroy(old);
             m_filled = false;
+            // MPEG_lights_texture_based: the image-based light sets the environment (skybox, ambient, reflections)
+            if (FindObjectsByType<GLTFast.MpegTextureBasedLightController>(FindObjectsSortMode.None).Length > 0)
+            {
+                if (!m_viewer.ARCameraEnabled) m_viewer.GetMainCamera().clearFlags = CameraClearFlags.Skybox;
+                return;
+            }
             if (any || PlayerPrefs.GetInt("set.filllight", 1) == 0) return;
             var go = new GameObject("FillLight");
             go.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
