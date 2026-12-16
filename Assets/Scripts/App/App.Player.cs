@@ -337,9 +337,19 @@ namespace rt.xr.unity.app
         {
             var e = m_current;
             if (e == null) return;
-            bool flat = !m_viewer.ARCameraEnabled;
+            bool flat = RestartAsPreview(m_viewer.PreviewWithoutAR);
             LeavePlayer();
             OpenScene(e, flat);
+        }
+
+        /// <summary>
+        /// A scene restarts in the mode it was opened in. It must not be taken from the AR camera: a headset has no AR camera,
+        /// yet its scenes are not previews, and a restart that opened them as previews put the anchors on the AR path (no XR
+        /// origin, no plane permission) instead of the tracking space.
+        /// </summary>
+        public static bool RestartAsPreview(bool openedAsPreview)
+        {
+            return openedAsPreview;
         }
 
         // Play starts every clip of the scene together (Animation.Play() would start only the default clip of each Animation
@@ -676,7 +686,7 @@ namespace rt.xr.unity.app
                 kv.Value.text = s;
                 kv.Value.color = mp.Error ? Ui.Bad : Ui.Dim;
                 if (m_playLabel != null) m_playLabel.text = AnyMediaPlaying() && m_mediaPlaying.Keys.Any(p => p != null && p.Started && !m_mediaStopped.Contains(p)) ? "Pause" : "Play";
-                if (advancing && Time.unscaledTime - m_userToggleAt > 2.5f && m_mediaPlaying.ContainsKey(mp) && !m_mediaPlaying[mp]) m_mediaPlaying[mp] = true;
+                if (m_mediaPlaying.ContainsKey(mp)) m_mediaPlaying[mp] = PlayingWhenAdvancing(m_mediaPlaying[mp], advancing, m_mediaStopped.Contains(mp), Time.unscaledTime - m_userToggleAt);
                 // the button shows Pause while the media plays (also when it started by itself: autoplay), Play otherwise
                 bool showPause = ShowsPause(mp.Started, m_mediaStopped.Contains(mp), m_mediaPlaying.ContainsKey(mp) && m_mediaPlaying[mp]);
                 Image icon;
@@ -811,6 +821,16 @@ namespace rt.xr.unity.app
         public static bool ShowsPause(bool started, bool stopped, bool playing)
         {
             return started && !stopped && playing;
+        }
+
+        /// <summary>
+        /// Whether a media counts as playing after a poll. One that was paused counts as playing again when its clock advances on its
+        /// own (it started by itself), but not within a moment of a press of the user, and never once it has been stopped: the clock
+        /// still moved a moment before the stop, which flipped the button back to Pause.
+        /// </summary>
+        public static bool PlayingWhenAdvancing(bool playing, bool advancing, bool stopped, float secondsSinceUserToggle)
+        {
+            return playing || (advancing && !stopped && secondsSinceUserToggle > 2.5f);
         }
 
         /// <summary>The volume once the content of an AR scene is shown: silent only when the user muted it.</summary>
@@ -988,6 +1008,7 @@ namespace rt.xr.unity.app
             if (m_reticle != null) m_reticle.SetActive(false);
             var label = m_arLockBtn != null ? m_arLockBtn.GetComponentInChildren<Text>() : null;
             if (label != null) label.text = "Unlock";
+            if (m_xr) { XrSceneFixed(); return; }
             Toast("Scene fixed here. Press Unlock to move it.", 3f);
         }
 

@@ -112,10 +112,18 @@ adb shell am start -S -n com.fivegmag.rtxrplayer/com.unity3d.player.UnityPlayerA
 adb logcat -d -s Unity | grep -E "XRTEST|QuestRig|TrackableFloor|MPEG_anchor|MPEG_media|Haptic|TRIGGER_USER_INPUT"
 ```
 
-What to see: one cube on the floor at the origin of the tracking space, two on the floor 2 m ahead of it to the left and right,
+What to see (the floor frame of the scene is put on the floor 1.6 m in front of you, its content facing you, when the scene opens and
+again on Recentre): one cube on the floor at the origin of that frame, two on the floor 2 m ahead of it to the left and right,
 two raised and turned above those, one at head height where you stood when the scene opened, one that stays 2 m in front of your eyes, and a
 small cube on each controller that shrinks and pulses while you squeeze. `QuestRig: device=…` confirms the headset session;
 `TrackableFloor: headset, …` that the floor resolved against the tracking space.
+
+Choosing the spot with a controller (scenes with a floor or a horizontal plane anchor, for example `ar-video-plane/ar-video-plane-floor.gltf`,
+`awards/awards_floor_anchoring.gltf`, `awards/awards_plane_anchoring.gltf`): press **Place** on the scene panel and point a controller at the
+floor. The ray ends in a dot on the floor. The trigger puts the scene there, facing you, with a blue circle on the spot; the trigger on the circle
+fixes the scene, the trigger elsewhere moves it. **Lock in place** also fixes it and **Unlock** frees it again. While you place, the right stick
+turns the scene (left and right) and resizes it (up and down), and **Reset size** gives the authored size back. A placed scene stays where it was
+put when you walk or turn with the sticks. Without a floor or plane anchor the panel has no Place button.
 
 `QuestRig: passthrough on` confirms passthrough. Each press on the panel logs `XrPanel: click Btn_<label>`; a trigger press
 that hits no button logs `XrPanel: trigger <hand>, on the panel=<true|false>, no button`.
