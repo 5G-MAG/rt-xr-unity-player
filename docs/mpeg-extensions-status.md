@@ -360,10 +360,10 @@ What works depends on the trackable type (see [Trackable types](#trackable-types
 
 | Trackable (Table 30) | Status | Notes |
 |---|---|---|
-| `TRACKABLE_FLOOR` | ✅ | Tap to place, resize, fix, unlock and rescan. On a Meta Quest this is the floor of the tracking space (OpenXR stage), not a detected plane. |
+| `TRACKABLE_FLOOR` | ✅ | Smartphones: tap to place, resize, fix, unlock and rescan. OpenXR devices: the "Place" button of the scene panel lets you place and resize using the controller. |
 | `TRACKABLE_VIEWER` | ✅ | The content is locked to the head. |
 | `TRACKABLE_CONTROLLER` | 🟡 | Uses the grip pose of the left or right controller through UnityEngine.XR. Aim and palm use the grip pose too. Meta Quest only, since a phone has no controller. |
-| `TRACKABLE_PLANE` | 🟡 | `geometricConstraint` picks a horizontal or vertical surface. |
+| `TRACKABLE_PLANE` | 🟡 | `geometricConstraint` picks a horizontal or vertical surface. On OpenXR devices, plane tracking is currently limited to the floor. see [#178](https://github.com/5G-MAG/rt-xr-unity-player/issues/178) |
 | `TRACKABLE_MARKER_2D` | ✅ | Tracks the image of `markerNode`. |
 | `TRACKABLE_MARKER_3D` | ❌ | The object is never searched for. |
 | `TRACKABLE_MARKER_GEO` | ✅ | Needs geospatial services and an outdoor position. |
