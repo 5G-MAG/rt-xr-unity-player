@@ -48,10 +48,10 @@ namespace rt.xr.unity.app
             new ExtRef { Name = "MPEG_haptic_material", Status = ExtStatus.InCode, Note = "The haptic action reads the material table; not run on a device.", Try = "" },
             new ExtRef { Name = "MPEG_animation_timing", Status = ExtStatus.Tested, Note = "Follows a glat track; all eight states are in the code. Play, pause and stop at final were checked on the phone.", Try = "" },
             new ExtRef { Name = "MPEG_mesh_linking", Status = ExtStatus.Partly, Note = "A dependent mesh follows an animated skinned shadow mesh; one case checked, morph weights not tested.", Try = "" },
-            new ExtRef { Name = "MPEG_scene_dynamic", Status = ExtStatus.Tested, Note = "JSON patches from a mett track move a node on the phone; new meshes and materials are not rebuilt in place.", Try = "" },
+            new ExtRef { Name = "MPEG_scene_dynamic", Status = ExtStatus.Tested, Note = "JSON patches from a mett track move, add and remove nodes on the phone, and the interactivity follows them; new meshes and materials are not rebuilt in place.", Try = "" },
             new ExtRef { Name = "MPEG_viewport_recommended", Status = ExtStatus.InCode, Note = "Implemented; no timed file exists to test it (clause 7 defines no sample entry for it).", Try = "" },
             new ExtRef { Name = "MPEG_lights_punctual", Status = ExtStatus.InCode, Note = "Applies the timed colour, intensity and range of the accessors to the lights of the scene; not run on a device, and no timed test file exists.", Try = "Switch lighting off in the lab tools." },
-            new ExtRef { Name = "MPEG_lights_texture_based", Status = ExtStatus.Partly, Note = "An equirectangular specular image, the intensity and the yaw rotation are in the code; cube maps, the irradiance coefficients and the full rotation are not. Not run on a device.", Try = "" },
+            new ExtRef { Name = "MPEG_lights_texture_based", Status = ExtStatus.Partly, Note = "An equirectangular specular image, still or video, lights the scene and is its sky on the phone. The intensity and the yaw rotation are in the code, not yet run on a device; cube maps, the irradiance coefficients and the full rotation are not.", Try = "" },
             new ExtRef { Name = "MPEG_node_avatar", Status = ExtStatus.NotSupported, Note = "Only the documented fallback: the node is shown as it is.", Try = "" },
             new ExtRef { Name = "MPEG_primitive_V3C", Status = ExtStatus.NotSupported, Note = "Only the documented fallback: the primitive is shown as it is.", Try = "" },
         };

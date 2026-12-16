@@ -152,7 +152,8 @@ Carries decoded frames and samples from the pipeline to textures, audio readers 
 
 Clause 5.2.4 · 🟡 Partial · JSON write: no
 
-JSON patches carried in a `mett` track move, add and remove nodes.
+JSON patches carried in a `mett` track move, add and remove nodes. The interactivity follows the updates (8.2.3, Figure 13): an on-going behavior
+the update still defines continues, one it no longer defines runs its interrupt action, and the rest is rebuilt from the new document.
 
 **Table 10: extension**
 
@@ -161,11 +162,11 @@ JSON patches carried in a `mett` track move, add and remove nodes.
 | `media` | M | ✅ | |
 | `track` | O | ✅ | Only updates from this track are applied. |
 
-Gaps in applying the updates:
+Gaps in applying the updates ([#175](https://github.com/5G-MAG/rt-xr-unity-player/issues/175)):
 
 - When an update changes materials, meshes, textures, animations, cameras, skins or media, the change is stored in the document but not rebuilt in the live scene.
 - When an update changes the mesh, skin, camera or an extension of an existing node, those parts keep their loaded state.
-- A node added by an update gets its transform and mesh only. Its skin, camera and extensions are not created.
+- A node added by an update gets its transform, its mesh and, with `MPEG_node_interactivity`, its colliders and rigid body. Its skin, camera and other extensions are not created.
 
 ---
 
@@ -558,7 +559,7 @@ An equirectangular specular image becomes the environment, with its intensity an
 | `name` | O | ⚪ | |
 | `nature` | O | ⚪ | |
 | `position` | O | ⚪ | |
-| `projection` | O | 🟡 | `EQUIRECTANGULAR` only. Cube maps are not implemented, because the face order is TBD in Table 56. |
+| `projection` | O | 🟡 | `EQUIRECTANGULAR` only. The text defines no mapping: the image is mapped as the glTF Sample Renderer and three.js do. Cube maps are not implemented, because the face order is TBD in Table 56. |
 | `rotationAccessor` | O | 🟡 | Only the yaw is applied. |
 | `intensityAccessor` | O | ✅ | |
 | `irradianceAccessor` | M | 🟡 | The coefficients are read but not applied by default (ApplyIrradianceCoefficients). |
