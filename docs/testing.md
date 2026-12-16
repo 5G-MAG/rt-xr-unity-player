@@ -95,11 +95,24 @@ marked `XRTEST state t=<s> <scene> (cont.)`: logcat cuts long messages (at about
 
 The same runs work on a Quest built with `tools/build-android.sh --quest` (package, data folder and log tag are the same). The
 headset mode starts once the headset session is active, which is when the headset is worn. Open scenes only after that: a scene
-with `MPEG_anchor` opened before it looks for an AR session and does not load its anchors. To run without wearing the headset,
-keep the session active by covering the proximity sensor from adb (until the next reboot, or `prox_open` to undo):
+with `MPEG_anchor` opened before it looks for an AR session and does not load its anchors.
+
+Someone has to put the headset on for the first run. Covering the proximity sensor from adb
+(`adb shell am broadcast -a com.oculus.vrpowermanager.prox_close`, `prox_open` undoes it) did not start the session on a Quest 3
+(Android 14): the app stayed behind the Meta system screen (`visible=false`), also with the headset asleep. After the headset had
+been put on once, the run worked.
+
+The player works with the controllers only. With bare hands (controllers put down, hand tracking on) there is no ray and nothing
+responds, because the OpenXR settings enable the Oculus Touch Controller profile only. After 3 seconds without a tracked controller
+the panel says so.
+
+Updating over an older install: an app signed with another key blocks `adb install -r`
+(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`, see the build section of the README) and uninstalling it deletes the content pushed to its
+folder. Back it up first, then push it again after the install:
 
 ```sh
-adb shell am broadcast -a com.oculus.vrpowermanager.prox_close
+adb pull /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files ./backup
+adb uninstall com.fivegmag.rtxrplayer
 ```
 
 The first milestone scene is `hello_xr` from rt-xr-content (the OpenXR hello_xr cubes, squeeze and haptic pulse):

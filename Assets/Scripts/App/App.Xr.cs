@@ -51,6 +51,9 @@ namespace rt.xr.unity.app
         // placing the scene with a controller: the ray picks a spot on the floor, as a tap does on a phone
         private bool m_xrPlacing;
         private Text m_xpPlaceText, m_xpLockText;
+        // since when no controller is tracked (-1: one is), and whether the panel already said so
+        private float m_xrNoControllerSince = -1f;
+        private bool m_xrNoControllerHintShown;
 
         private void EnterXr()
         {
@@ -526,9 +529,18 @@ namespace rt.xr.unity.app
                 if (!XrPointer(other, out pos, out rot))
                 {
                     m_xrRay.enabled = false; m_xrDot.gameObject.SetActive(false); XpHover(null);
+                    // no controller: bare hands are not supported, and nothing else would tell the user why nothing responds
+                    if (m_xrNoControllerSince < 0f) m_xrNoControllerSince = Time.unscaledTime;
+                    string hint = XrControllerHint(Time.unscaledTime - m_xrNoControllerSince, m_xrNoControllerHintShown);
+                    if (hint != null) { m_xrNoControllerHintShown = true; XpMessage(hint, Ui.Warn, 0f); }
                     return;
                 }
                 m_xpHand = other;
+            }
+            if (m_xrNoControllerSince >= 0f)
+            {
+                m_xrNoControllerSince = -1f;
+                if (m_xrNoControllerHintShown) { m_xrNoControllerHintShown = false; XpMessage("", Ui.Dim, 0.1f); }
             }
             var rig = QuestRig.Instance.Rig;
             Vector3 origin = rig.TransformPoint(pos);
@@ -704,6 +716,19 @@ namespace rt.xr.unity.app
         {
             if (m_xpPlaceText != null) m_xpPlaceText.text = m_xrPlacing ? "Done" : "Place";
             if (m_xpLockText != null) m_xpLockText.text = GLTFast.AnchorPlacement.Locked ? "Unlock" : "Lock in place";
+        }
+
+        /// <summary>Seconds without a tracked controller after which the panel says that hands are not supported.</summary>
+        public const float XrControllerHintDelay = 3f;
+
+        /// <summary>
+        /// The line for the panel when no controller has been tracked for <paramref name="secondsWithoutController"/>: once, after
+        /// <see cref="XrControllerHintDelay"/> seconds. Null while there is nothing to say.
+        /// </summary>
+        public static string XrControllerHint(float secondsWithoutController, bool alreadyShown)
+        {
+            if (alreadyShown || secondsWithoutController < XrControllerHintDelay) return null;
+            return "No controller found. Pick up a controller: hands are not supported.";
         }
 
         private void XpHover(Button b)
