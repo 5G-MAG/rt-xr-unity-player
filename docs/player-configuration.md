@@ -82,7 +82,6 @@ adb shell ls /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files
 Paths
 awards
 furnitures
-il2cpp
 studio_apartment
 ```
 
