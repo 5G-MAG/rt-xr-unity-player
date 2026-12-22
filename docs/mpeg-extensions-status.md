@@ -1,6 +1,6 @@
 # MPEG-I Scene Description extensions: implementation status
 
-Status of the glTF extensions of ISO/IEC 23090-14:2025 (second edition) in the player, property by property. Clause and table numbers follow the second edition. The code is the `rt.xr.gltfast` submodule of this repository (`Packages/rt.xr.gltfast`, from [rt-xr-gITFast](https://github.com/5G-MAG/rt-xr-gITFast)) at `df932c09` (2026-12-16), contained in `rt-xr/development`. The pin is the submodule commit: `Packages/packages-lock.json` records the package as a local path only. The pin, and the extension and property names of the tables, were checked against this checkout on 2026-12-21.
+Status of the glTF extensions of ISO/IEC 23090-14:2025 (second edition) in the player, property by property. Clause and table numbers follow the second edition. The code is the `rt.xr.gltfast` submodule of this repository (`Packages/rt.xr.gltfast`, from [rt-xr-gITFast](https://github.com/5G-MAG/rt-xr-gITFast)) at `df932c09` (2026-12-16), contained in `rt-xr/development`. The pin is the submodule commit: `Packages/packages-lock.json` records the package as a local path only. The pin, and the extension and property names of the tables, were checked against this checkout on 2026-12-21; the runtime notes, reference content and validator columns were revised on 2026-12-22.
 
 ## Legend
 
@@ -9,7 +9,7 @@ Status of an extension:
 | Icon | Meaning |
 |---|---|
 | ✅ | Full: the player applies every property that needs processing |
-| 🟡 | Partial: some properties are applied, others are not |
+| 🟡 | Partial: some properties are applied, others are not, or the pinned media pipeline cannot deliver the samples the extension needs (see the notes) |
 | 🔵 | Fallback: the player only does the fallback that the specification describes |
 | ❌ | Missing: not implemented |
 
@@ -22,16 +22,12 @@ Status in the **XR player (runtime)** column:
 | ⚪ | Read but not applied |
 | ❌ | Not read |
 
-The **Usage** column copies the specification: M is mandatory, O is optional, CM is conditionally mandatory.
+The **Usage** column copies the specification: M is mandatory, O is optional, CM is conditionally mandatory. n/a means the table of the specification gives no usage (Annex G.3).
 
 - **rt-xr-content:** “Present” means the property is explicitly set in the linked fixture. Described scenarios identify behaviors the asset is designed to exercise. Neither is a passing runtime test. † marks a feature-branch asset.
 - **glTF-Validator:** “JSON check” means the pinned validator reads and checks the field's JSON structure, type or allowed values. Specific reference or value checks are noted where reviewed. The validator does not exercise playback, tracking, rendering or decoded samples.
   - **[Upstream][validator-upstream-pr]**: the extension checks are present in the pinned 5G-MAG branch and in MPEGGroup/glTF-Validator PR 1 at head [`b1f6230`](https://github.com/gurdeepsbh/glTF-Validator/commit/b1f623083eda9352fc4686f04ee636d22ed06133). The six shared extension source files are identical at those pins. “Upstream” refers to the PR, not the upstream default branch.
   - **[5G-MAG only][validator-5gmag-branch]**: the pinned 5G-MAG branch has checks for the extension; PR 1 does not register it.
-
-[validator-upstream-pr]: https://github.com/MPEGGroup/glTF-Validator/pull/1
-[validator-5gmag-branch]: https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator-extensions
-[mpeg-known-discrepancies]: https://mpeggroup.github.io/Scene-Description/docs/known-discrepancies.html
 - **—** means no row-level evidence is recorded in that column. It does not imply lack of support.
 
 **JSON write** says whether the player can write the extension back to glTF JSON: yes, partial, stub (the writer throws NotImplementedException) or no. The glTFast export of a Unity scene writes no MPEG extension.
@@ -44,7 +40,7 @@ The **Usage** column copies the specification: M is mandatory, O is optional, CM
 - **Issue links:** link the specific gap that the issue tracks. Some open issues describe older pins; where the current code differs, the notes say so. Add [board 79](https://github.com/orgs/5G-MAG/projects/79) task links when they are filed.
 - **Known discrepancies (KD):** IDs refer to MPEG's [public discrepancy list][mpeg-known-discrepancies]. Its resolutions are proposed. The tables record what the pinned tools do today.
 - **Timed media:** this player embeds MAF at [`d592f5c`](https://github.com/5G-MAG/rt-xr-maf-native/commit/d592f5c) (`Packages/rt.xr.maf/rt-xr-maf-native.version`). A player-side controller can exist even when the pinned pipeline cannot deliver its samples. See [timed accessor carriage](https://github.com/5G-MAG/rt-xr-maf-native/issues/39) and the [MAF carriage change](https://github.com/5G-MAG/rt-xr-maf-native/pull/40).
-- **glTF validator:** use 5G-MAG's [`feature/scene-validator-extensions`](https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator-extensions) branch for content validation. The separate `feat/mpeg_exts` checkout serves the review of [MPEGGroup/glTF-Validator#1](https://github.com/MPEGGroup/glTF-Validator/pull/1).
+- **glTF validator:** validate content with 5G-MAG's [`feature/scene-validator-extensions`][validator-5gmag-branch] branch; the Legend says how it compares with the MPEGGroup PR.
 - **When this document and a card's audit disagree,** re-read the code at the pin and correct the one that is wrong.
 
 ## Index
@@ -161,7 +157,7 @@ Clause 5.2.3 · 🟡 Partial · JSON write: stub
 
 Carries decoded frames and samples from the pipeline to textures, audio readers and timed metadata.
 
-**Reference checks:** [the TV scene][asset-main-tv-scene] routes audio and video tracks from one MP4 to separate buffers; [geometry variant 1][asset-main-geometry-usecase-01-variant3-geometry] sets `count` to 3.
+**Reference checks:** [the TV scene][asset-main-tv-scene] routes audio and video tracks from one MP4 to separate buffers; [geometry use case 1, variant 3][asset-main-geometry-usecase-01-variant3-geometry] sets `count` to 3.
 
 **Table 9: extension**
 
@@ -179,8 +175,7 @@ Clause 5.2.4 · 🟡 Partial · JSON write: no
 
 [Validator checks](https://github.com/5G-MAG/glTF-Validator/blob/59e36b3/lib/src/ext/MPEG_scene_dynamic/mpeg_scene_dynamic.dart) for this extension.
 
-JSON patches carried in a `mett` track move, add and remove nodes. The interactivity follows the updates (8.2.3, Figure 13): an on-going behavior
-the update still defines continues, one it no longer defines runs its interrupt action, and the rest is rebuilt from the new document.
+JSON patches carried in a `mett` track move, add and remove nodes. The interactivity follows the updates (8.2.3, Figure 13): a running behavior that the update still defines keeps running, one that it no longer defines runs its `interruptAction`, and the rest is rebuilt from the new document.
 
 **Reference checks:** [scene-update samples](https://github.com/5G-MAG/rt-xr-content/tree/feature/scene-dynamic/scene_dynamic)† exercise timed JSON patches; [Hello XR dynamic](https://github.com/5G-MAG/rt-xr-content/blob/feature/hello-xr-all/hello_xr/README.md#hello_xr_dynamic)† gives expected times for a proximity trigger, an interrupt action and node addition/removal.
 
@@ -358,10 +353,10 @@ Follows a `glat` track.
 | 4 `restart` | ✅ | — | Out of scope (binary samples). |
 | 5 `update` | ✅ | — | Out of scope (binary samples). |
 | 6 `loop` | ✅ | [Hello XR animation timing][asset-feature-hello-xr-all-hello-xr-hello-xr-animation-timing]†: forward and reverse loops. | Out of scope (binary samples). |
-| 7 `loop_relative` | ✅ The controller loops the whole animation and accumulates the pose change across loops. The [older playback report](https://github.com/5G-MAG/rt-xr-unity-player/issues/159) predates this code; the fix has not been verified here on a device. | — | Out of scope (binary samples). |
+| 7 `loop_relative` | ✅ The controller loops the whole animation and accumulates the pose change across loops. The [playback report](https://github.com/5G-MAG/rt-xr-unity-player/issues/159) predates this code; the fix has not been verified here on a device. | — | Out of scope (binary samples). |
 | 8..63 reserved | ✅ Ignored with a warning. | — | Out of scope (binary samples). |
 
-Channel weights that differ between channels are applied as their mean to the whole animation. The [open channel-weight report](https://github.com/5G-MAG/rt-xr-unity-player/issues/159) also notes that the weight change was not visible in playback.
+Channel weights that differ between channels are applied as their mean to the whole animation. The same issue reports that the weight change was not visible in playback.
 
 ---
 
@@ -397,7 +392,7 @@ What works depends on the trackable type (see [Trackable types](#trackable-types
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `type` | M | ✅ All eight values (see [Trackable types](#trackable-types)). | Present: [Hello XR anchors][asset-feature-hello-xr-all-hello-xr-hello-xr-anchors]†, [floor][asset-main-anchoring-anchortest-floor-n] | Trackable type and type-dependent fields checked. |
+| `type` | M | 🟡 All eight values are read; `TRACKABLE_MARKER_3D` and `TRACKABLE_APPLICATION` never track (see [Trackable types](#trackable-types)). | Present: [Hello XR anchors][asset-feature-hello-xr-all-hello-xr-hello-xr-anchors]†, [floor][asset-main-anchoring-anchortest-floor-n] | Trackable type and type-dependent fields checked. |
 | `path` | M (controller) | 🟡 Selects the left or right controller. The aim and palm subpaths use the grip pose. | Present: [Hello XR anchors][asset-feature-hello-xr-all-hello-xr-hello-xr-anchors]†, [controller](https://github.com/5G-MAG/rt-xr-content/blob/main/anchoring/anchorTest_ctrl_n.gltf) | JSON check. |
 | `geometricConstraint` | M (plane) | ✅ `HORIZONTAL_PLANE` or `VERTICAL_PLANE`. | Present: [Hello XR anchors][asset-feature-hello-xr-all-hello-xr-hello-xr-anchors]†, [plane](https://github.com/5G-MAG/rt-xr-content/blob/main/anchoring/anchorTest_geom_n.gltf) | JSON check. |
 | `markerNode` | M (marker 2D/3D) | 🟡 A 2D marker uses the image of the node. A 3D marker is never searched for. | Present: [2D marker](https://github.com/5G-MAG/rt-xr-content/blob/main/anchoring/anchorTest_m2D_n.gltf), [3D marker](https://github.com/5G-MAG/rt-xr-content/blob/main/anchoring/anchorTest_m3D_n.gltf) | JSON check. |
@@ -547,7 +542,7 @@ Clause 8.2 · 🟡 Partial · JSON write: partial
 
 [Validator checks](https://github.com/5G-MAG/glTF-Validator/blob/59e36b3/lib/src/ext/MPEG_interactivity/mpeg_interactivity.dart) for this extension.
 
-**Reference checks:** [gravity][asset-main-gravity-gravity] exercises node colliders and rigid bodies, and [geometry variant 2][asset-main-geometry-usecase-02-variant3-geometry] includes node visibility settings. See the [interactivity data issue](https://github.com/5G-MAG/rt-xr-unity-player/issues/108) for unapplied options and the [visibility issue](https://github.com/5G-MAG/rt-xr-unity-player/issues/105) for the earlier occluder-list behavior.
+**Reference checks:** [gravity][asset-main-gravity-gravity] exercises node colliders and rigid bodies, and [geometry use case 2, variant 3][asset-main-geometry-usecase-02-variant3-geometry] includes node visibility settings. See the [interactivity data issue](https://github.com/5G-MAG/rt-xr-unity-player/issues/108) for unapplied options and the [visibility issue](https://github.com/5G-MAG/rt-xr-unity-player/issues/105) for the earlier occluder-list behavior.
 
 The writer has these defects:
 
@@ -559,13 +554,13 @@ The writer has these defects:
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `triggers` | M | ✅ | Present: [gravity][asset-main-gravity-gravity], [geometry variant 2][asset-main-geometry-usecase-02-variant3-geometry] | JSON check. |
+| `triggers` | M | ✅ | Present: [gravity][asset-main-gravity-gravity], [geometry use case 2, variant 3][asset-main-geometry-usecase-02-variant3-geometry] | JSON check. |
 
 **Table 52: node trigger**
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `type` | M | ✅ | Present: [gravity][asset-main-gravity-gravity], [geometry variant 2][asset-main-geometry-usecase-02-variant3-geometry] | JSON check. |
+| `type` | M | ✅ | Present: [gravity][asset-main-gravity-gravity], [geometry use case 2, variant 3][asset-main-geometry-usecase-02-variant3-geometry] | JSON check. |
 | `collider` (collision) | M | ✅ | Present: [gravity][asset-main-gravity-gravity], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
 | `isStatic` (collision) | M | ✅ | Present: [gravity][asset-main-gravity-gravity], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
 | `usePhysics` (collision) | M | ✅ | Present: [gravity][asset-main-gravity-gravity], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
@@ -573,13 +568,13 @@ The writer has these defects:
 | `linearDamping`, `angularDamping` (collision) | O | ✅ | — | JSON check. |
 | `useGravity`, `mass`, `restitution`, `staticFriction`, `dynamicFriction` (collision) | M | ✅ | Present: [gravity][asset-main-gravity-gravity] | JSON check. |
 | `primitives` (collision) | O | ⚪ | — | JSON check. |
-| `allowOcclusion` (proximity) | M | ⚪ | Present: [geometry variant 2][asset-main-geometry-usecase-02-variant3-geometry] | JSON check. |
-| `upperDistanceWeight`, `lowerDistanceWeight` (proximity) | O | ✅ Applied to the limits set at scene level. | Present: [geometry variant 2][asset-main-geometry-usecase-02-variant3-geometry], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
+| `allowOcclusion` (proximity) | M | ⚪ | Present: [geometry use case 2, variant 3][asset-main-geometry-usecase-02-variant3-geometry] | JSON check. |
+| `upperDistanceWeight`, `lowerDistanceWeight` (proximity) | O | ✅ Applied to the limits set at scene level. | Present: [geometry use case 2, variant 3][asset-main-geometry-usecase-02-variant3-geometry], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
 | `primitives` (proximity) | O | ⚪ | — | JSON check. |
 | `userInputParameters` (user input) | M | ⚪ Split into key=value pairs but not used. | — | JSON check. |
-| `allowsPartialOcclusion` (visibility) | M | ✅ | Present: [geometry variant 2][asset-main-geometry-usecase-02-variant3-geometry], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
+| `allowsPartialOcclusion` (visibility) | M | ✅ | Present: [geometry use case 2, variant 3][asset-main-geometry-usecase-02-variant3-geometry], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
 | `nodes` (visibility) | O | ✅ These nodes are ignored when checking occlusion. | — | JSON check. |
-| `mesh` (visibility) | O | ✅ | Present: [geometry variant 2][asset-main-geometry-usecase-02-variant3-geometry], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
+| `mesh` (visibility) | O | ✅ | Present: [geometry use case 2, variant 3][asset-main-geometry-usecase-02-variant3-geometry], [Hello XR triggers][asset-feature-hello-xr-all-hello-xr-hello-xr-triggers]† | JSON check. |
 
 ---
 
@@ -678,7 +673,7 @@ Annex G.1 · 🔵 Fallback · JSON write: no
 
 V3C decoding and reconstruction are not implemented. The primitive is shown as it is, which is the fallback the specification describes. The player checks that the mandatory components are present and that the extension is listed in `extensionsUsed`.
 
-**Reference coverage:** no V3C reconstruction scene was identified in the reviewed [reference content](https://github.com/5G-MAG/rt-xr-content/issues/53).
+**Reference coverage:** rt-xr-content has no V3C scene; see [extensions without a test scene](https://github.com/5G-MAG/rt-xr-content/issues/53).
 
 **Table G.1: components**
 
@@ -752,13 +747,13 @@ The player plays a default pulse through HapticOutput: the phone vibrator, or on
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `hapticObjects` | — | ✅ | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
+| `hapticObjects` | n/a | ✅ | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
 
 **Table G.14: hapticObject**
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `accessors` | — | 🟡 The referenced media are found and started, but their payload is not decoded. | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
+| `accessors` | n/a | 🟡 The referenced media are found and started, but their payload is not decoded. | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
 
 ---
 
@@ -776,20 +771,20 @@ The haptic action reads the material table and plays the same default vibration 
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `materials` | — | ✅ | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
+| `materials` | n/a | ✅ | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
 
 **Table G.18: material**
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `haptic` | — | ⚪ | — | JSON check. |
-| `stiffness`, `friction`, `vibrotactileTexture`, `temperature`, `vibration`, `custom` | — | ⚪ The textures are not sampled. | — | JSON check. |
+| `haptic` | n/a | ⚪ | — | JSON check. |
+| `stiffness`, `friction`, `vibrotactileTexture`, `temperature`, `vibration`, `custom` | n/a | ⚪ The textures are not sampled. | — | JSON check. |
 
 **Table G.19: mesh level**
 
 | Property | Usage | XR player (runtime) | rt-xr-content | glTF-Validator ([5G-MAG only][validator-5gmag-branch]) |
 |---|---|---|---|---|
-| `hapticMaterialIndex` | — | ✅ Checked by the haptic action when `materialHapticModality` is set. | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
+| `hapticMaterialIndex` | n/a | ✅ Checked by the haptic action when `materialHapticModality` is set. | Present: [Hello XR haptics][asset-feature-hello-xr-all-hello-xr-hello-xr-haptics]† | JSON check. |
 
 [asset-main-video-scene-av-combined]: https://github.com/5G-MAG/rt-xr-content/blob/main/video/scene-av-combined.gltf
 [asset-main-gravity-gravity]: https://github.com/5G-MAG/rt-xr-content/blob/main/gravity/gravity.gltf
@@ -815,3 +810,6 @@ The haptic action reads the material table and plays the same default vibration 
 [asset-feature-lights-texture-based-lights-texture-based-lights-texture-based]: https://github.com/5G-MAG/rt-xr-content/blob/feature/lights-texture-based/lights_texture_based/lights_texture_based.gltf
 [asset-feature-hello-xr-all-hello-xr-hello-xr-lights]: https://github.com/5G-MAG/rt-xr-content/blob/feature/hello-xr-all/hello_xr/hello_xr_lights.gltf
 [asset-feature-lights-texture-based-lights-punctual-lights-punctual-flat]: https://github.com/5G-MAG/rt-xr-content/blob/feature/lights-texture-based/lights_punctual/lights_punctual_flat.gltf
+[validator-upstream-pr]: https://github.com/MPEGGroup/glTF-Validator/pull/1
+[validator-5gmag-branch]: https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator-extensions
+[mpeg-known-discrepancies]: https://mpeggroup.github.io/Scene-Description/docs/known-discrepancies.html
