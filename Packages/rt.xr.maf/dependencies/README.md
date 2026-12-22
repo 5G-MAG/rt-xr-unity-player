@@ -1,6 +1,6 @@
 # Adding pre-compiled native dependencies to Unity project
 
-When adding and updating native dependencies, make sure to [configure them in unity for their respective target platform and architecture](https://docs.unity3d.com/6000.0/Documentation/Manual/plug-in-inspector.html).
+Native dependencies go in `<name>/<version>/<platform>/<arch>/` (`android/arm64`, `osx/arm64`, `win/x86_64`). Their [import settings](https://docs.unity3d.com/6000.0/Documentation/Manual/plug-in-inspector.html) are set by [../Editor/NativeLibraryImport.cs](../Editor/NativeLibraryImport.cs) from that folder; a new platform or dependency folder is added there, with a test in `Assets/Tests/Editor/NativeLibraryImportTests.cs`.
 
 If a shared library fails loading despite proper configuration, **it is very likely that one of its dependencies is not loaded as expected**.
 

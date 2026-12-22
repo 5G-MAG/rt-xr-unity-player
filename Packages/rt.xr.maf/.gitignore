@@ -1,7 +1,16 @@
 .ignore
 **/*.meta
-!dependencies/**/*.meta
-!bin/**/*.meta
+# tracked .meta files: the folders and files that are in git
+!dependencies/README.md.meta
+!dependencies/ffmpeg.meta
+!dependencies/ffmpeg/7.1.meta
+!dependencies/ffmpeg/7.1/android.meta
+!dependencies/ffmpeg/7.1/android/arm64.meta
+!dependencies/ffmpeg/7.1/android/arm64/LICENSE*.meta
+!Editor.meta
+!Editor/*.meta
+# the native libraries are built (README.md); their import settings come from Editor/NativeLibraryImport.cs, so neither
+# they nor their .meta files are kept in git
 bin/**/*.so
 bin/**/*.dll
 bin/**/*.dylib

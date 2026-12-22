@@ -26,6 +26,8 @@ namespace rt.xr.unity.app
         private RectTransform m_pgRoot, m_pgPicks, m_pgChips;
         private CanvasGroup m_pgGroup;
         private Text m_pgState, m_pgHelp;
+        // the aiming ring at the centre of the screen: Place here puts the model on the surface under it (floor and plane)
+        private Image m_pgAim;
         private bool m_pgOpen, m_pgPlacing;
         private string m_pgAnchor = "floor";
         private SceneEntry m_pgEntry;
@@ -54,6 +56,10 @@ namespace rt.xr.unity.app
             Ui.Size(col.gameObject, -1, 104, 1);
             Ui.Label(col, "Anchor playground", 44, Ui.Bold, Color.white, TextAnchor.MiddleLeft, false);
             m_pgState = Ui.Label(col, "Starting the camera", 28, Ui.Regular, new Color(1, 1, 1, 0.75f), TextAnchor.MiddleLeft, false);
+
+            m_pgAim = Ui.Box(m_pgRoot, Color.white, 0f, "Aim");
+            m_pgAim.sprite = Ui.Ring; m_pgAim.type = Image.Type.Simple; m_pgAim.raycastTarget = false;
+            Ui.Place((RectTransform)m_pgAim.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120, 120));
 
             var panel = Ui.Box(m_pgRoot, new Color(0.07f, 0.07f, 0.07f, 0.92f), 44f, "Panel");
             var prt = (RectTransform)panel.transform;
@@ -109,7 +115,7 @@ namespace rt.xr.unity.app
                 m_pgState.text = "Could not start AR: " + ex.Message;
             }
             EnsureLightForPlayground();
-            m_pgHelp.text = "Point the camera at a surface and move slowly, then tap Place here.";
+            m_pgHelp.text = "Move the phone slowly until surfaces are found, aim the ring at the middle of the screen at one, then tap Place here.";
         }
 
         private void EnsureLightForPlayground()
@@ -163,6 +169,7 @@ namespace rt.xr.unity.app
             var m = Ui.Chip(m_pgChips, "Marker", new Color(1, 1, 1, 0.3f), false, 30);
             var c = Ui.Chip(m_pgChips, "Controller", new Color(1, 1, 1, 0.3f), false, 30);
             m_pgHelp.text = AnchorHelp();
+            if (m_pgAim != null) m_pgAim.gameObject.SetActive(m_pgAnchor == "floor" || m_pgAnchor == "plane");
         }
 
         private string AnchorHelp()
@@ -199,7 +206,7 @@ namespace rt.xr.unity.app
                         pose = h.pose; have = true; break;
                     }
                 }
-                if (!have) { Toast(rm == null ? "This phone gave no surfaces. Try View or World." : "No surface there yet. Move the phone slowly over the floor.", 3.5f); return; }
+                if (!have) { Toast(rm == null ? "This phone gave no surfaces. Try View or World." : "No surface under the ring yet. Move the phone slowly over the floor and aim the ring at it.", 3.5f); return; }
             }
             else if (m_pgAnchor == "view")
             {

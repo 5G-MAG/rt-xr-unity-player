@@ -13,7 +13,7 @@ The project settings select Steam Audio: *Spatializer Plugin* is `Steam Audio Sp
 
 1. Download `steamaudio_unity_<version>.zip` from the [Steam Audio releases](https://github.com/ValveSoftware/steam-audio/releases) and extract it.
 2. In Unity, choose *Assets > Import Package > Custom Package*, select `steamaudio_unity/unity/SteamAudio.unitypackage` and import everything. The plugin is installed in `Assets/Plugins/SteamAudio/`, which Git ignores.
-3. Open the project in the Unity editor once after the import. Steam Audio then creates `Assets/Plugins/SteamAudio/Resources/SteamAudioSettings.asset`. Importing the package in batch mode does not create it, and without it the player fails at start with a `NullReferenceException` in `SteamAudioManager.OnApplicationStart`.
+3. In the Unity editor, choose *Steam Audio > Settings*. Steam Audio then creates `Assets/Plugins/SteamAudio/Resources/SteamAudioSettings.asset` and selects it. Opening the editor alone does not create it (tested with Steam Audio 4.8.1 and Unity 6000.3.23f1), nor does importing the package in batch mode; without it the player fails at start with a `NullReferenceException` in `SteamAudioManager.OnApplicationStart`.
 4. Check that *Project Settings > Audio* shows the two Steam Audio plugins.
 
 The steps of Steam Audio itself are in `steamaudio_unity/doc/getting-started.html`, inside the zip.

@@ -24,6 +24,33 @@ namespace rt.xr.unity
             GLTFast.MpegMediaControl.Handler = Apply;
         }
 
+        /// <summary>One operation on a media player.</summary>
+        public enum Step { Pause, Resume, Play, Stop }
+
+        /// <summary>
+        /// The operations that carry out a control on a media in the given state. MEDIA_PLAY on a media that is playing but paused
+        /// continues it, and on a media that is playing does nothing: starting the pipeline again would restart the presentation clock
+        /// while the pipeline keeps producing frames, and the video would not play. A media that is not playing (not started, or stopped)
+        /// is started, and so is a media that has played to its end.
+        /// </summary>
+        public static Step[] Plan(MediaControl control, bool playing, bool paused, bool finished)
+        {
+            switch (control)
+            {
+                case MediaControl.MEDIA_PLAY:
+                    if (!playing || finished) return paused ? new[] { Step.Resume, Step.Play } : new[] { Step.Play };
+                    return paused ? new[] { Step.Resume } : new Step[0];
+                case MediaControl.MEDIA_PAUSE:
+                    return new[] { Step.Pause };
+                case MediaControl.MEDIA_RESUME:
+                    return new[] { Step.Resume };
+                case MediaControl.MEDIA_STOP:
+                    return new[] { Step.Resume, Step.Stop };
+                default:
+                    return new Step[0];
+            }
+        }
+
         static void Apply(int mediaIndex, MediaControl control)
         {
             var viewer = Object.FindFirstObjectByType<SceneViewer>();
@@ -34,22 +61,15 @@ namespace rt.xr.unity
                 return;
             }
             var mp = players[mediaIndex];
-            switch (control)
+            foreach (var step in Plan(control, mp.Playing, mp.IsPausedByControl, mp.Finished))
             {
-                case MediaControl.MEDIA_PLAY:
-                    mp.ResumePlayback();
-                    mp.Play();
-                    break;
-                case MediaControl.MEDIA_PAUSE:
-                    mp.PausePlayback();
-                    break;
-                case MediaControl.MEDIA_RESUME:
-                    mp.ResumePlayback();
-                    break;
-                case MediaControl.MEDIA_STOP:
-                    mp.ResumePlayback();
-                    mp.Stop();
-                    break;
+                switch (step)
+                {
+                    case Step.Pause: mp.PausePlayback(); break;
+                    case Step.Resume: mp.ResumePlayback(); break;
+                    case Step.Play: mp.Play(); break;
+                    case Step.Stop: mp.Stop(); break;
+                }
             }
         }
     }

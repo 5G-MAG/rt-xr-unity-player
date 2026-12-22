@@ -46,7 +46,9 @@ When both are given, the intent extra is used and `autoopen.txt` is left in plac
 
 | Target | What it does |
 |---|---|
-| a part of a scene file name, e.g. `scene_ycbcr` | Opens the first scene of the library whose file name contains it (case does not matter). |
+| a scene file name, e.g. `video-plane.gltf` | Opens the scene with this file name (case does not matter). |
+| a path ending, e.g. `video/scene.gltf` | Opens the scene whose path ends with it: tells apart scenes of the same name in different folders. |
+| a part of a scene file name, e.g. `scene_ycbcr` | Without an exact file name, opens the first scene of the library whose file name contains it. |
 | `@check` | The scene check: opens every scene as a flat preview, one after the other, and reports what it observed. |
 | `@lab` | Shows the Extension Lab. |
 | `@settings` | Shows Settings. |
@@ -93,11 +95,24 @@ marked `XRTEST state t=<s> <scene> (cont.)`: logcat cuts long messages (at about
 
 The same runs work on a Quest built with `tools/build-android.sh --quest` (package, data folder and log tag are the same). The
 headset mode starts once the headset session is active, which is when the headset is worn. Open scenes only after that: a scene
-with `MPEG_anchor` opened before it looks for an AR session and does not load its anchors. To run without wearing the headset,
-keep the session active by covering the proximity sensor from adb (until the next reboot, or `prox_open` to undo):
+with `MPEG_anchor` opened before it looks for an AR session and does not load its anchors.
+
+Someone has to put the headset on for the first run. Covering the proximity sensor from adb
+(`adb shell am broadcast -a com.oculus.vrpowermanager.prox_close`, `prox_open` undoes it) did not start the session on a Quest 3
+(Android 14): the app stayed behind the Meta system screen (`visible=false`), also with the headset asleep. After the headset had
+been put on once, the run worked.
+
+The player works with the controllers only. With bare hands (controllers put down, hand tracking on) there is no ray and nothing
+responds, because the OpenXR settings enable the Oculus Touch Controller profile only. After 3 seconds without a tracked controller
+the panel says so.
+
+Updating over an older install: an app signed with another key blocks `adb install -r`
+(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`, see the build section of the README) and uninstalling it deletes the content pushed to its
+folder. Back it up first, then push it again after the install:
 
 ```sh
-adb shell am broadcast -a com.oculus.vrpowermanager.prox_close
+adb pull /storage/emulated/0/Android/data/com.fivegmag.rtxrplayer/files ./backup
+adb uninstall com.fivegmag.rtxrplayer
 ```
 
 The first milestone scene is `hello_xr` from rt-xr-content (the OpenXR hello_xr cubes, squeeze and haptic pulse):
@@ -110,10 +125,22 @@ adb shell am start -S -n com.fivegmag.rtxrplayer/com.unity3d.player.UnityPlayerA
 adb logcat -d -s Unity | grep -E "XRTEST|QuestRig|TrackableFloor|MPEG_anchor|MPEG_media|Haptic|TRIGGER_USER_INPUT"
 ```
 
-What to see: one cube on the floor at the origin of the tracking space, two on the floor 2 m ahead of it to the left and right,
+What to see (the floor frame of the scene is put on the floor 1.6 m in front of you, its content facing you, when the scene opens and
+again on Recentre): one cube on the floor at the origin of that frame, two on the floor 2 m ahead of it to the left and right,
 two raised and turned above those, one at head height where you stood when the scene opened, one that stays 2 m in front of your eyes, and a
 small cube on each controller that shrinks and pulses while you squeeze. `QuestRig: device=…` confirms the headset session;
 `TrackableFloor: headset, …` that the floor resolved against the tracking space.
+
+Squeeze is the **grip button** (the side button under the middle finger, not the index-finger trigger). The scene also has a
+video screen on the stage: **A** on the right controller plays it, **B** pauses it, and A again continues it. Each press logs
+`XRTEST fired … Then: Media.`; a squeeze logs `XRTEST fired … Then: Transform, Set Haptic.` and its release `Then: Transform.`
+
+Choosing the spot with a controller (scenes with a floor or a horizontal plane anchor, for example `ar-video-plane/ar-video-plane-floor.gltf`,
+`awards/awards_floor_anchoring.gltf`, `awards/awards_plane_anchoring.gltf`): press **Place** on the scene panel and point a controller at the
+floor. The ray ends in a dot on the floor. The trigger puts the scene there, facing you, with a blue circle on the spot; the trigger on the circle
+fixes the scene, the trigger elsewhere moves it. **Lock in place** also fixes it and **Unlock** frees it again. While you place, the right stick
+turns the scene (left and right) and resizes it (up and down), and **Reset size** gives the authored size back. A placed scene stays where it was
+put when you walk or turn with the sticks. Without a floor or plane anchor the panel has no Place button.
 
 `QuestRig: passthrough on` confirms passthrough. Each press on the panel logs `XrPanel: click Btn_<label>`; a trigger press
 that hits no button logs `XrPanel: trigger <hand>, on the panel=<true|false>, no button`.
