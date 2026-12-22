@@ -1,6 +1,6 @@
 # MPEG-I Scene Description extensions: implementation status
 
-Status of the glTF extensions of ISO/IEC 23090-14:2025 (second edition) in the player, property by property. Clause and table numbers follow the second edition. The code is rt-xr-gltfast, branch rt-xr/development, at 86db8bc2.
+Status of the glTF extensions of ISO/IEC 23090-14:2025 (second edition) in the player, property by property. Clause and table numbers follow the second edition. The code is the `rt.xr.gltfast` submodule of this repository (`Packages/rt.xr.gltfast`, from [rt-xr-gITFast](https://github.com/5G-MAG/rt-xr-gITFast)) at `df932c09` (2026-12-16), contained in `rt-xr/development`. The pin is the submodule commit: `Packages/packages-lock.json` records the package as a local path only. The pin, and the extension and property names of the tables, were checked against this checkout on 2026-12-21.
 
 ## Legend
 
@@ -26,37 +26,63 @@ The **Usage** column copies the specification: M is mandatory, O is optional, CM
 
 **JSON write** says whether the player can write the extension back to glTF JSON: yes, partial, stub (the writer throws NotImplementedException) or no. The glTFast export of a Unity scene writes no MPEG extension.
 
+## How this document is kept
+
+- **It describes the code at the pin above.** Each row is a claim about that checkout, not about the specification; the clause numbers point into the specification.
+- **When to update it:** when the submodule pin changes, when an extension's behaviour changes, when a scene is added to rt-xr-content, or when a board card changes state.
+- **Reference content:** the Index lists the folders of [rt-xr-content](https://github.com/5G-MAG/rt-xr-content) whose scenes declare the extension in `extensionsUsed`. † marks a folder that is not on `main` yet: it is linked on `feature/lights-texture-based` until the content is merged.
+- **Issue links:** a section links the open player issues of its extension and, once filed, its card on [board 79](https://github.com/orgs/5G-MAG/projects/79). No card is linked yet: the first batch of cards is still a dry run, prepared in [Standards2Deployments](https://github.com/5G-MAG/Standards2Deployments/tree/mpeg-toolkit/mpeg-toolkit).
+- **glTF validator:** validate scenes with 5G-MAG's branch `feature/scene-validator-extensions` of [5G-MAG/glTF-Validator](https://github.com/5G-MAG/glTF-Validator), which checks all 19 extensions of Table 2; its README lists what it does not cover (the FDAM 1 amendment). The `feat/mpeg_exts` branch checks 6 extensions and serves the review of [MPEGGroup/glTF-Validator#1](https://github.com/MPEGGroup/glTF-Validator/pull/1).
+- **When this document and a card's audit disagree,** re-read the code at the pin and correct the one that is wrong.
+
 ## Index
 
 | Extension | Clause | Status | JSON write | Reference content (rt-xr-content) |
 |---|---|---|---|---|
-| [`MPEG_media`](#mpeg_media) | 5.2.1 | 🟡 Partial | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
-| [`MPEG_accessor_timed`](#mpeg_accessor_timed) | 5.2.2 | 🟡 Partial | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
-| [`MPEG_buffer_circular`](#mpeg_buffer_circular) | 5.2.3 | ✅ Full | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
+| [`MPEG_media`](#mpeg_media) | 5.2.1 | 🟡 Partial | stub | [animation_timing]†, [ar-video-plane], [geometry], [gravity], [hello_xr], [lights_punctual]†, [lights_texture_based]†, [studio_apartment], [TV], [video], [viewport_recommended]† |
+| [`MPEG_accessor_timed`](#mpeg_accessor_timed) | 5.2.2 | 🟡 Partial | stub | [animation_timing]†, [ar-video-plane], [geometry], [gravity], [hello_xr], [lights_punctual]†, [lights_texture_based]†, [studio_apartment], [TV], [video], [viewport_recommended]† |
+| [`MPEG_buffer_circular`](#mpeg_buffer_circular) | 5.2.3 | ✅ Full | stub | [animation_timing]†, [ar-video-plane], [geometry], [gravity], [hello_xr], [lights_punctual]†, [lights_texture_based]†, [studio_apartment], [TV], [video], [viewport_recommended]† |
 | [`MPEG_scene_dynamic`](#mpeg_scene_dynamic) | 5.2.4 | 🟡 Partial | no | none |
-| [`MPEG_texture_video`](#mpeg_texture_video) | 5.3.1 | 🟡 Partial | stub | TV, ar-video-plane, studio_apartment, video |
+| [`MPEG_texture_video`](#mpeg_texture_video) | 5.3.1 | 🟡 Partial | stub | [ar-video-plane], [hello_xr], [lights_texture_based]†, [studio_apartment], [TV], [video] |
 | [`MPEG_mesh_linking`](#mpeg_mesh_linking) | 5.3.2 | 🟡 Partial | no | none |
-| [`MPEG_audio_spatial`](#mpeg_audio_spatial) | 5.4.1 | 🟡 Partial | stub | TV, ar-video-plane, geometry, gravity, studio_apartment, video |
-| [`MPEG_viewport_recommended`](#mpeg_viewport_recommended) | 5.5.1 | ✅ Full | no | none |
-| [`MPEG_animation_timing`](#mpeg_animation_timing) | 5.5.2 | ✅ Full | no | none |
-| [`MPEG_anchor`](#mpeg_anchor) | 8.1.1 | 🟡 Partial | partial | anchoring, ar-video-plane, awards, furnitures |
-| ↳ [`TRACKABLE_FLOOR`](#trackable-types) | 8.1.2.1.1 | ✅ Full | | anchoring, ar-video-plane, awards, furnitures, hello_xr |
-| ↳ [`TRACKABLE_VIEWER`](#trackable-types) | 8.1.2.1.2 | ✅ Full | | anchoring |
-| ↳ [`TRACKABLE_CONTROLLER`](#trackable-types) | 8.1.2.1.3 | 🟡 Partial | | anchoring, hello_xr |
-| ↳ [`TRACKABLE_PLANE`](#trackable-types) | 8.1.2.1.4 | 🟡 Partial | | anchoring, awards |
+| [`MPEG_audio_spatial`](#mpeg_audio_spatial) | 5.4.1 | 🟡 Partial | stub | [ar-video-plane], [geometry], [gravity], [studio_apartment], [TV], [video] |
+| [`MPEG_viewport_recommended`](#mpeg_viewport_recommended) | 5.5.1 | ✅ Full | no | [viewport_recommended]† |
+| [`MPEG_animation_timing`](#mpeg_animation_timing) | 5.5.2 | ✅ Full | no | [animation_timing]† |
+| [`MPEG_anchor`](#mpeg_anchor) | 8.1.1 | 🟡 Partial | partial | [anchoring], [ar-video-plane], [awards], [furnitures], [hello_xr] |
+| ↳ [`TRACKABLE_FLOOR`](#trackable-types) | 8.1.2.1.1 | ✅ Full | | [anchoring], [ar-video-plane], [awards], [furnitures], [hello_xr] |
+| ↳ [`TRACKABLE_VIEWER`](#trackable-types) | 8.1.2.1.2 | ✅ Full | | [anchoring] |
+| ↳ [`TRACKABLE_CONTROLLER`](#trackable-types) | 8.1.2.1.3 | 🟡 Partial | | [anchoring], [hello_xr] |
+| ↳ [`TRACKABLE_PLANE`](#trackable-types) | 8.1.2.1.4 | 🟡 Partial | | [anchoring], [awards] |
 | ↳ [`TRACKABLE_MARKER_2D`](#trackable-types) | 8.1.2.1.5 | ✅ Full | | none |
 | ↳ [`TRACKABLE_MARKER_3D`](#trackable-types) | 8.1.2.1.6 | ❌ Missing | | none |
 | ↳ [`TRACKABLE_MARKER_GEO`](#trackable-types) | 8.1.2.1.7 | ✅ Full | | none |
-| ↳ [`TRACKABLE_APPLICATION`](#trackable-types) | 8.1.2.1.8 | ❌ Missing | | anchoring |
-| [`MPEG_scene_interactivity`](#mpeg_scene_interactivity) | 8.2 | 🟡 Partial | partial | anchoring, furnitures, geometry, gravity |
-| [`MPEG_node_interactivity`](#mpeg_node_interactivity) | 8.2 | 🟡 Partial | partial | geometry, gravity |
+| ↳ [`TRACKABLE_APPLICATION`](#trackable-types) | 8.1.2.1.8 | ❌ Missing | | [anchoring] |
+| [`MPEG_scene_interactivity`](#mpeg_scene_interactivity) | 8.2 | 🟡 Partial | partial | [anchoring], [furnitures], [geometry], [gravity], [hello_xr] |
+| [`MPEG_node_interactivity`](#mpeg_node_interactivity) | 8.2 | 🟡 Partial | partial | [geometry], [gravity] |
 | [`MPEG_node_avatar`](#mpeg_node_avatar) | 8.3 | 🔵 Fallback | no | none |
-| [`MPEG_lights_texture_based`](#mpeg_lights_texture_based) | 8.4.2.1 | 🟡 Partial | no | none |
-| [`MPEG_lights_punctual`](#mpeg_lights_punctual) | 8.4.2.2 | ✅ Full | no | none |
+| [`MPEG_lights_texture_based`](#mpeg_lights_texture_based) | 8.4.2.1 | 🟡 Partial | no | [lights_texture_based]† |
+| [`MPEG_lights_punctual`](#mpeg_lights_punctual) | 8.4.2.2 | ✅ Full | no | [lights_punctual]† |
 | [`MPEG_primitive_V3C`](#mpeg_primitive_v3c) | G.1 | 🔵 Fallback | no | none |
-| [`MPEG_sampler_YCbCr`](#mpeg_sampler_ycbcr) | G.2 | 🟡 Partial | no | TV |
-| [`MPEG_haptic`](#mpeg_haptic) | G.3.2 | 🟡 Partial | stub | hello_xr |
+| [`MPEG_sampler_YCbCr`](#mpeg_sampler_ycbcr) | G.2 | 🟡 Partial | no | [TV] |
+| [`MPEG_haptic`](#mpeg_haptic) | G.3.2 | 🟡 Partial | stub | [hello_xr] |
 | [`MPEG_haptic_material`](#mpeg_haptic_material) | G.3.3 | 🟡 Partial | stub | none |
+
+† Not on `main` yet; the link points to `feature/lights-texture-based`.
+
+[TV]: https://github.com/5G-MAG/rt-xr-content/tree/main/TV
+[anchoring]: https://github.com/5G-MAG/rt-xr-content/tree/main/anchoring
+[animation_timing]: https://github.com/5G-MAG/rt-xr-content/tree/feature/lights-texture-based/animation_timing
+[ar-video-plane]: https://github.com/5G-MAG/rt-xr-content/tree/main/ar-video-plane
+[awards]: https://github.com/5G-MAG/rt-xr-content/tree/main/awards
+[furnitures]: https://github.com/5G-MAG/rt-xr-content/tree/main/furnitures
+[geometry]: https://github.com/5G-MAG/rt-xr-content/tree/main/geometry
+[gravity]: https://github.com/5G-MAG/rt-xr-content/tree/main/gravity
+[hello_xr]: https://github.com/5G-MAG/rt-xr-content/tree/main/hello_xr
+[lights_punctual]: https://github.com/5G-MAG/rt-xr-content/tree/feature/lights-texture-based/lights_punctual
+[lights_texture_based]: https://github.com/5G-MAG/rt-xr-content/tree/feature/lights-texture-based/lights_texture_based
+[studio_apartment]: https://github.com/5G-MAG/rt-xr-content/tree/main/studio_apartment
+[video]: https://github.com/5G-MAG/rt-xr-content/tree/main/video
+[viewport_recommended]: https://github.com/5G-MAG/rt-xr-content/tree/feature/lights-texture-based/viewport_recommended
 
 ---
 
